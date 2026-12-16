@@ -168,7 +168,7 @@ const STATUS=['leave','out','trip','remote'];
 const GROUP=['out','trip','remote','ot'];
 const KINDS=['特休','事假','病假','調假','公假','婚假','喪假'];
 const MEALS=['早','午','晚'];
-const approver=uid=>{const p=per(uid);if(p.admin)return null;const m=p.mgr?null:P.find(x=>x.dept===p.dept&&x.mgr);return m?m.id:(ADM[0]&&ADM[0].id)};
+const approver=uid=>per(uid).appr||null;
 let role='emp',view='board',bdate=TODAY,mOff=0,ftype='leave',fppl=null;
 const ppl=x=>x.people&&x.people.length?x.people:[x.uid];
 const me=()=>ME;
@@ -222,7 +222,7 @@ const ltime=x=>{const st=x.st||'07:30',et=x.et||'16:30';return st==='07:30'&&et=
 const detail=x=>x.type==='ot'?`${x.start}–${x.end}，計 ${x.hrs} 小時${(()=>{const c=otCalc(x.start,x.end,x.meal!==false);return c.ded?`（已扣${c.eve?'晚餐':'午休'} ${c.ded} 小時）`:''})()}，${x.comp?'換調假':'領加班費'}`:x.type==='meal'?x.meals.map(m=>m+'餐').join('、')+(ppl(x).length>1?`・${ppl(x).map(i=>per(i).name).join('、')}，共 ${x.meals.length*ppl(x).length} 餐`:''):x.type==='leave'?[x.sub,ltime(x),fmtH(leaveHrs(x))].filter(Boolean).join('，'):'';
 
 // 請假的假別和原因：管理者全部、主管看自己部門、員工只看自己
-const canSee=r=>role==='admin'||role==='hr'||r.uid===me().id||(role==='mgr'&&per(r.uid).dept===me().dept);
+const canSee=r=>role==='admin'||role==='hr'||approver(r.uid)===me().id||r.uid===me().id||(role==='mgr'&&per(r.uid).dept===me().dept);
 const statusOn=(uid,d)=>S.recs.find(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
 
 function vBoard(){
@@ -328,7 +328,7 @@ function updPpl(){
 }
 function vApprove(){
   const u=me(),list=S.recs.filter(x=>x.type==='leave'&&x.state==='pending'&&approver(x.uid)===u.id).sort((a,b)=>a.from.localeCompare(b.from));
-  let h=`<h2>請假簽核</h2><p class="meta" style="color:var(--mut);margin:-6px 0 16px">${u.admin?'各部門主管的請假由你核准。':'你部門同仁的請假由你核准。'}</p>`;
+  let h=`<h2>請假簽核</h2><p class="meta" style="color:var(--mut);margin:-6px 0 16px">以下同仁的請假由你核准。</p>`;
   if(!list.length)return h+`<div class="empty">目前沒有待核准的請假</div>`;
   return h+list.map(x=>{const p=per(x.uid);return `<div class="card"><div class="who" style="font-weight:800;font-size:18px">${esc(p.name)} <span class="meta" style="font-weight:400;color:var(--mut);font-size:14px">${DN[p.dept]}${p.mgr?'主管':''}</span></div>
   <div style="margin:4px 0">${tag('leave')} ${esc(x.sub)}・${range(x.from,x.to)}${ltime(x)?'・'+ltime(x):''}・${fmtH(leaveHrs(x))}</div><div class="meta" style="color:var(--mut)">${esc(x.note)||'（無備註）'}</div>
@@ -377,9 +377,11 @@ function vStaff(){
 
 function tabs(){
   const t=[['board','看板'],['form','回報']];
-  if(role==='emp')t.push(['mine','我的']);
-  else if(role==='hr')t.push(['month','月報'],['staff','名單'],['mine','我的']);
-  else{t.push(['approve','簽核'],['month','月報']);t.push(role==='admin'?['staff','名單']:['mine','我的'])}
+  const ap=role==='mgr'||P.some(p=>approver(p.id)===me().id);
+  if(ap)t.push(['approve','簽核']);
+  if(role!=='emp')t.push(['month','月報']);
+  if(role==='admin'||role==='hr')t.push(['staff','名單']);
+  if(role!=='admin')t.push(['mine','我的']);
   return t;
 }
 function render(){
