@@ -148,7 +148,8 @@ const fmtH=h=>{h=Math.round(h*2)/2;const neg=h<0;h=Math.abs(h);const d=Math.floo
 /* ===== 設定：部署時填入這兩個值 ===== */
 const CONFIG={
   LIFF_ID:'2013221960-gKGxiBlh',
-  API_URL:'https://script.google.com/macros/s/AKfycbwIxVpxi4FXzh3AibQg1OGVCopyD7L3CoIqyb9S3VUsueUUN_lIstgS5RfCzGNw9tg/exec'
+  API_URL:'https://script.google.com/macros/s/AKfycbwIxVpxi4FXzh3AibQg1OGVCopyD7L3CoIqyb9S3VUsueUUN_lIstgS5RfCzGNw9tg/exec
+'
 };
 /* ==================================== */
 let P=[],ADM=[],DEPTS=[],DN={},ME=null,S={recs:[]};
@@ -172,9 +173,9 @@ const approver=uid=>{const p=per(uid);if(p.admin)return null;const m=p.mgr?null:
 let role='emp',view='board',bdate=TODAY,mOff=0,ftype='leave',fppl=null;
 const ppl=x=>x.people&&x.people.length?x.people:[x.uid];
 const me=()=>ME;
-const scope=()=>{const u=me();return u.admin?P:u.mgr?P.filter(p=>p.dept===u.dept):[u]};
+const scope=()=>{const u=me();return u.admin||u.hr?P:u.mgr?P.filter(p=>p.dept===u.dept):[u]};
 function load(d){
-  const all=d.staff.map(x=>({...x,dept:x.dept||'未分部門',mgr:x.role==='mgr',admin:x.role==='admin'}));
+  const all=d.staff.map(x=>({...x,dept:x.dept||'未分部門',mgr:x.role==='mgr',hr:x.role==='hr',admin:x.role==='admin'}));
   P=all.filter(x=>!x.admin);ADM=all.filter(x=>x.admin);
   DEPTS=[...new Set(P.map(p=>p.dept))].map(n=>[n,n]);DN=Object.fromEntries(DEPTS);
   S.recs=d.recs;ME=per(d.me.id);role=ME.role;
@@ -188,7 +189,7 @@ async function api(action,data={}){
 }
 const msg=(t,b)=>{$('#nav').innerHTML='';$('#view').innerHTML=`<h2>${esc(t)}</h2><p>${esc(b)}</p><button class="sec" data-act="reload">重新載入</button>`};
 async function boot(){
-  if(/在這裡/.test(CONFIG.LIFF_ID+CONFIG.API_URL))return msg('尚未完成設定','請在 index.html 最上方的 CONFIG 填入 LIFF ID 和 Apps Script 網址。');
+  if(/在這裡/.test(CONFIG.LIFF_ID+CONFIG.API_URL))return msg('尚未完成設定','請在 index.html 搜尋「在這裡貼上」，在 CONFIG 填入 LIFF ID 和 Apps Script 網址。');
   $('#view').innerHTML='<div class="empty">載入中…</div>';
   try{
     await liff.init({liffId:CONFIG.LIFF_ID});
@@ -222,7 +223,7 @@ const ltime=x=>{const st=x.st||'07:30',et=x.et||'16:30';return st==='07:30'&&et=
 const detail=x=>x.type==='ot'?`${x.start}–${x.end}，計 ${x.hrs} 小時${(()=>{const c=otCalc(x.start,x.end,x.meal!==false);return c.ded?`（已扣${c.eve?'晚餐':'午休'} ${c.ded} 小時）`:''})()}，${x.comp?'換調假':'領加班費'}`:x.type==='meal'?x.meals.map(m=>m+'餐').join('、')+(ppl(x).length>1?`・${ppl(x).map(i=>per(i).name).join('、')}，共 ${x.meals.length*ppl(x).length} 餐`:''):x.type==='leave'?[x.sub,ltime(x),fmtH(leaveHrs(x))].filter(Boolean).join('，'):'';
 
 // 請假的假別和原因：管理者全部、主管看自己部門、員工只看自己
-const canSee=r=>role==='admin'||r.uid===me().id||(role==='mgr'&&per(r.uid).dept===me().dept);
+const canSee=r=>role==='admin'||role==='hr'||r.uid===me().id||(role==='mgr'&&per(r.uid).dept===me().dept);
 const statusOn=(uid,d)=>S.recs.find(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
 
 function vBoard(){
@@ -361,11 +362,11 @@ function vMonth(){
   const tag2=x=>x.type==='meal'?'<span class="meta">代墊</span>':'';
   const cell=v=>`<td class="${v?'':'zero'}">${v||'0'}</td>`;
   let h=`<div class="datebar"><button class="ib" data-act="mon" data-v="-1" aria-label="上個月">‹</button><div class="d">${base.getFullYear()} 年 ${base.getMonth()+1} 月月報</div><button class="ib" data-act="mon" data-v="1" aria-label="下個月">›</button></div>
-  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">${u.admin?'全公司':DN[u.dept]} ${rows.length} 人・外出、出差、遠端以工作日計，請假與加班以小時計</p>
+  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">${u.admin||u.hr?'全公司':DN[u.dept]} ${rows.length} 人・外出、出差、遠端以工作日計，請假與加班以小時計</p>
   <div class="bal"><div><b>${tot.leave}</b><span>請假時數</span></div><div><b>${tot.ot}</b><span>加班時數</span></div><div><b>${tot.meal}</b><span>誤餐餐數</span></div></div>
   <div class="scroll"><table><thead><tr><th>姓名</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(({p,c})=>`<tr><td>${esc(p.name)}</td>${COLS.map(([k])=>cell(c[k])).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>合計</td>${COLS.map(([k])=>`<td>${tot[k]}</td>`).join('')}</tr></tfoot></table></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="sec" data-act="copy">複製成 Excel 格式</button></div>
-  <p style="font-size:13px;color:var(--mut)">試用版用複製貼上；正式版可以直接下載 Excel 檔交給會計。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="sec" data-act="copy">複製成 Excel 格式</button>${u.admin||u.hr?'<button class="sec" data-act="mail">寄 Excel 到我的信箱</button>':''}</div>
+  <p style="font-size:13px;color:var(--mut)">${u.admin||u.hr?'「寄 Excel 到我的信箱」會寄出兩個檔案：每人一列的月報摘要，以及每一筆紀錄的明細。':'複製後可以直接貼到 Excel。'}</p>
   <h3>加班與誤餐明細・${det.length} 筆</h3>`;
   h+=det.length?det.map(x=>`<div class="row"><div class="grow"><div class="who">${esc(per(x.uid).name)} ${tag2(x)} ${tag(x.type)}</div><div class="meta">${fmt(x.from)}・${esc(detail(x))}${x.note?'・'+esc(x.note):''}</div></div>${lateTag(x)}</div>`).join(''):`<div class="empty">本月沒有紀錄</div>`;
   return h;
@@ -378,11 +379,12 @@ function vStaff(){
 function tabs(){
   const t=[['board','看板'],['form','回報']];
   if(role==='emp')t.push(['mine','我的']);
+  else if(role==='hr')t.push(['month','月報'],['staff','名單'],['mine','我的']);
   else{t.push(['approve','簽核'],['month','月報']);t.push(role==='admin'?['staff','名單']:['mine','我的'])}
   return t;
 }
 function render(){
-  $('#who').innerHTML=`${esc(ME.name)}<span>${role==='admin'?'管理者':role==='mgr'?esc(ME.dept)+'主管':esc(ME.dept)}</span>`;
+  $('#who').innerHTML=`${esc(ME.name)}<span>${role==='admin'?'管理者':role==='hr'?'人事':role==='mgr'?esc(ME.dept)+'主管':esc(ME.dept)}</span>`;
   const u=me(),pend=S.recs.filter(x=>x.type==='leave'&&x.state==='pending'&&approver(x.uid)===u.id).length;
   const t=tabs();if(!t.some(x=>x[0]===view))view='board';
   $('#nav').innerHTML=t.map(([k,n])=>`<button data-act="go" data-v="${k}" class="${k===view?'on':''}">${n}${k==='approve'&&pend?`<em>${pend}</em>`:''}</button>`).join('');
@@ -410,6 +412,7 @@ document.addEventListener('click',e=>{
   else if(a==='withdraw'){b.disabled=true;api('withdraw',{id}).then(()=>{S.recs=S.recs.filter(x=>x.id!==id);toast('已撤回請假申請');render()}).catch(e=>{b.disabled=false;if(e.message!=='auth')toast(e.message)});return}
   else if(a==='refresh'){b.disabled=true;refresh().then(()=>toast('已更新')).catch(e=>{b.disabled=false;if(e.message!=='auth')toast(e.message)});return}
   else if(a==='reload'){location.reload();return}
+  else if(a==='mail'){const[a0]=monthRange();b.disabled=true;b.textContent='寄送中…';api('mailReport',{month:a0.slice(0,7)}).then(d=>{toast(`已寄到 ${d.to}`)}).catch(e=>{if(e.message!=='auth')toast(e.message)}).finally(()=>{b.disabled=false;b.textContent='寄 Excel 到我的信箱'});return}
   else if(a==='copy'){
     const tsv=[['姓名','部門',...COLS.map(c=>c[1])].join('\t'),...monthRows().map(({p,c})=>[p.name,DN[p.dept],...COLS.map(([k])=>c[k])].join('\t'))].join('\n');
     navigator.clipboard.writeText(tsv).then(()=>toast('已複製，可直接貼到 Excel'),()=>toast('這個瀏覽器不允許複製'));return;
