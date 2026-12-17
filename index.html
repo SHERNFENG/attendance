@@ -141,7 +141,7 @@ const tm=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const ov=(s,e,a,b)=>Math.max(0,Math.min(e,b)-Math.max(s,a));
 const WORK=[['07:30','12:00'],['13:00','16:30']];
 const TIMES=[];WORK.forEach(([a,b])=>{for(let m=tm(a);m<=tm(b);m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60))});
-const leaveHrs=(x,a='',b='9')=>{let n=0;const st=x.st||'07:30',et=x.et||'16:30';for(let d=x.from>a?x.from:a;d<=x.to&&d<=b;d=addD(d,1)){if(isWk(d))continue;const s=tm(d===x.from?st:'07:30'),e=tm(d===x.to?et:'16:30');WORK.forEach(([p,q])=>n+=ov(s,e,tm(p),tm(q)))}return n/60};
+const leaveHrs=(x,a='',b='9')=>{let n=0;const st=x.st||'07:30',et=x.et||'16:30';for(let d=x.from>a?x.from:a;d<=x.to&&d<=b;d=addD(d,1)){if(isWk(d)&&x.type!=='trip')continue;const s=tm(d===x.from?st:'07:30'),e=tm(d===x.to?et:'16:30');WORK.forEach(([p,q])=>n+=ov(s,e,tm(p),tm(q)))}return n/60};
 const otCalc=(s,e,meal=true)=>{const a=tm(s);let b=tm(e);if(b<=a)b+=1440;const raw=(b-a)/60;const lunch=ov(a,b,tm('12:00'),tm('13:00'))/60;const eve=meal&&a>=tm('16:30')&&raw>.5?.5:0;return{raw,ded:lunch+eve,hrs:raw-lunch-eve,eve,lunch}};
 const fmtH=h=>{h=Math.round(h*2)/2;const neg=h<0;h=Math.abs(h);const d=Math.floor(h/8),r=h-d*8;return (neg?'-':'')+(d&&r?`${d} 天 ${r} 小時`:d?`${d} 天`:`${r} 小時`)};
 
@@ -160,13 +160,13 @@ function balances(uid){
   const sum=(k,st)=>lv.filter(x=>x.sub===k&&x.state===st).reduce((s,x)=>s+leaveHrs(x),0);
   const q=(k,total,unit='天',m=8)=>({k,total:total*m,unit,used:sum(k,'approved'),pend:sum(k,'pending')});
   const comp=S.recs.filter(x=>x.uid===uid&&x.type==='ot'&&x.comp).reduce((s,x)=>s+x.hrs,0);
-  return [q('特休',annual(seniority(p))),q('調假',comp,'小時',1),q('事假',14),q('病假',30),q('婚假',8),{k:'喪假',note:'依親屬關係 3–8 天'},{k:'公假',note:'依實際需要'}].map(b=>b.note?b:{...b,rem:b.total-b.used-b.pend});
+  return [q('特休',annual(seniority(p))),q('調假',comp,'小時',1),q('事假',14),q('病假',30),{k:'其他',note:'依實際需要，請在備註寫原因'}].map(b=>b.note?b:{...b,rem:b.total-b.used-b.pend});
 }
 const per=id=>P.find(p=>p.id===id)||ADM.find(p=>p.id===id)||{id,name:id,dept:''};
 const ST={leave:['請假','red'],out:['外出','amber'],trip:['出差','blue'],remote:['遠端','green'],ot:['加班','ink'],meal:['誤餐費','mut']};
-const STATUS=['leave','out','trip','remote'];
-const GROUP=['out','trip','remote','ot'];
-const KINDS=['特休','事假','病假','調假','公假','婚假','喪假'];
+const STATUS=['leave','out','trip'];
+const GROUP=['out','trip','ot'];
+const KINDS=['特休','事假','病假','調假','其他'];
 const MEALS=['早','午','晚'];
 const approver=uid=>per(uid).appr||null;
 let role='emp',view='board',bdate=TODAY,mOff=0,ftype='leave',fppl=null;
@@ -219,10 +219,14 @@ const tag=(t,extra='')=>`<span class="tag ${extra}" style="--c:var(--${ST[t][1]}
 const stateTag=x=>x.state==='pending'?'<span class="tag pend" style="--c:var(--amber)">待核准</span>':x.state==='rejected'?'<span class="tag" style="--c:var(--mut)">已退回</span>':x.state==='approved'?'<span class="tag" style="--c:var(--green)">已核准</span>':'';
 const lateTag=x=>x.late?'<span class="tag" style="--c:var(--red)">逾期補登</span>':'';
 const ltime=x=>{const st=x.st||'07:30',et=x.et||'16:30';return st==='07:30'&&et==='16:30'?'':(x.from===x.to?`${st}–${et}`:`${st} 起至 ${et}`)};
-const detail=x=>x.type==='ot'?`${x.start}–${x.end}，計 ${x.hrs} 小時${(()=>{const c=otCalc(x.start,x.end,x.meal!==false);return c.ded?`（已扣${c.eve?'晚餐':'午休'} ${c.ded} 小時）`:''})()}，${x.comp?'換調假':'領加班費'}`:x.type==='meal'?x.meals.map(m=>m+'餐').join('、')+(ppl(x).length>1?`・${ppl(x).map(i=>per(i).name).join('、')}，共 ${x.meals.length*ppl(x).length} 餐`:''):x.type==='leave'?[x.sub,ltime(x),fmtH(leaveHrs(x))].filter(Boolean).join('，'):'';
+const detail=x=>x.type==='ot'?`${x.start}–${x.end}，計 ${x.hrs} 小時${(()=>{const c=otCalc(x.start,x.end,x.meal!==false);return c.ded?`（已扣${c.eve?'晚餐':'午休'} ${c.ded} 小時）`:''})()}，${x.comp?'換調假':'領加班費'}`:x.type==='meal'?x.meals.map(m=>m+'餐').join('、')+(ppl(x).length>1?`・${ppl(x).map(i=>per(i).name).join('、')}，共 ${x.meals.length*ppl(x).length} 餐`:''):x.type==='leave'?[x.sub,ltime(x),fmtH(leaveHrs(x)),x.agent?'代理：'+per(x.agent).name:''].filter(Boolean).join('，'):x.type==='trip'?[ltime(x),fmtH(leaveHrs(x))].filter(Boolean).join('，'):'';
 
 // 請假的假別和原因：管理者全部、主管看自己部門、員工只看自己
 const canSee=r=>role==='admin'||role==='hr'||approver(r.uid)===me().id||r.uid===me().id||(role==='mgr'&&per(r.uid).dept===me().dept);
+const onTrip=(uid,d)=>S.recs.some(x=>x.type==='trip'&&x.uid===uid&&x.state!=='withdrawn'&&x.from<=d&&x.to>=d);
+// 取消：本人或代登的人限 3 天內；主管（自己部門）、人事、管理者不限
+const canCancel=x=>{const u=me();if(!x||x.type==='leave'||x.state==='withdrawn')return false;if(role==='admin'||role==='hr'||(role==='mgr'&&per(x.uid).dept===u.dept))return true;return (x.uid===u.id||x.by===u.id)&&diffD(TODAY,x.type==='ot'||x.type==='meal'?x.from:x.to)<=3};
+const cancelBtn=x=>`<button class="chip" data-act="cancel" data-id="${esc(x.id)}">取消</button>`;
 const statusOn=(uid,d)=>S.recs.find(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
 
 function vBoard(){
@@ -237,14 +241,14 @@ function vBoard(){
   if(!ex.length)h+=`<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>`;
   STATUS.forEach(t=>{
     const list=ex.filter(x=>x.r.type===t);if(!list.length)return;
-    h+=`<h3><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]}・${list.length} 人</h3>`+list.map(({p,r})=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc([t==='leave'&&canSee(r)?r.sub:'',t==='leave'?(ltime(r)||'全天'):'',t!=='leave'||canSee(r)?r.note:'',r.from!==r.to?range(r.from,r.to):''].filter(Boolean).join('・'))}</div></div>${r.state==='pending'?stateTag(r):''}</div>`).join('');
+    h+=`<h3><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]}・${list.length} 人</h3>`+list.map(({p,r})=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc([t==='leave'&&canSee(r)?r.sub:'',t==='leave'||t==='trip'?(ltime(r)||'全天'):'',t==='leave'&&r.agent?'代理：'+per(r.agent).name:'',t!=='leave'||canSee(r)?r.note:'',r.from!==r.to?range(r.from,r.to):''].filter(Boolean).join('・'))}</div></div>${r.state==='pending'?stateTag(r):''}${canCancel(r)?cancelBtn(r):''}</div>`).join('');
   });
   h+=`<h3>各部門</h3><div class="depts">${DEPTS.map(([id,name])=>{const ps=rows.filter(x=>x.p.dept===id),off=ps.filter(x=>x.r).length;return `<div class="dept"><h4>${name}<small>出勤 ${ps.length-off} / ${ps.length}</small></h4><div class="names">${ps.map(({p,r})=>`<span class="nm ${r?'x':''}" ${r?`style="--c:var(--${ST[r.type][1]})" title="${ST[r.type][0]}"`:''}>${esc(p.name)}${r?' · '+ST[r.type][0]:''}</span>`).join('')}</div></div>`}).join('')}</div>`;
   return h;
 }
 
 function vForm(){
-  const u=me(),types=['leave','out','trip','remote','ot','meal'];
+  const u=me(),types=['leave','out','trip','ot','meal'];
   let h=`<h2>回報</h2><div class="seg">${types.map(t=>`<button type="button" data-act="ftype" data-v="${t}" class="${t===ftype?'on':''}" style="--c:var(--${ST[t][1]==='mut'?'amber':ST[t][1]==='ink'?'ink':ST[t][1]})">${ST[t][0]}</button>`).join('')}</div><form id="f" novalidate>`;
   if(role!=='emp'&&(ftype==='leave'||ftype==='meal')){
     const opts=(u.admin?P:scope()).map(p=>`<option value="${p.id}" ${p.id===u.id?'selected':''}>${esc(p.name)}・${DN[p.dept]}${p.id===u.id?'（自己）':''}</option>`).join('');
@@ -253,20 +257,20 @@ function vForm(){
   const pick=`<label>回報人員（可以代表同事一起回報）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>`;
   const note=(ph)=>`<label>備註<input id="f-note" placeholder="${ph}"></label>`;
   if(STATUS.includes(ftype)){
-    if(ftype==='leave')h+=`<label>假別<select id="f-sub">${KINDS.map(x=>`<option>${x}</option>`).join('')}</select></label><p class="hint" id="f-bal"></p>`;
+    if(ftype==='leave')h+=`<label>假別<select id="f-sub">${KINDS.map(x=>`<option>${x}</option>`).join('')}</select></label><p class="hint" id="f-bal"></p><label>代理人<select id="f-agent"><option value="">請選擇代理人</option>${DEPTS.map(([id,n])=>`<optgroup label="${esc(n)}">${P.filter(p=>p.dept===id).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
     const tsel=(id,v)=>`<select id="${id}">${TIMES.map(t=>`<option ${t===v?'selected':''}>${t}</option>`).join('')}</select>`;
-    h+=ftype==='leave'?`<div class="two"><label>開始日<input type="date" id="f-from" value="${TODAY}"></label><label>開始時間${tsel('f-st','07:30')}</label></div><div class="two"><label>結束日<input type="date" id="f-to" value="${TODAY}"></label><label>結束時間${tsel('f-et','16:30')}</label></div><p class="hint" id="f-lh" style="font-weight:600"></p>`
+    h+=ftype==='leave'||ftype==='trip'?`<div class="two"><label>開始日<input type="date" id="f-from" value="${TODAY}"></label><label>開始時間${tsel('f-st','07:30')}</label></div><div class="two"><label>結束日<input type="date" id="f-to" value="${TODAY}"></label><label>結束時間${tsel('f-et','16:30')}</label></div><p class="hint" id="f-lh" style="font-weight:600"></p>`
       :`<div class="two"><label>開始日<input type="date" id="f-from" value="${TODAY}"></label><label>結束日<input type="date" id="f-to" value="${TODAY}"></label></div>`;
     if(ftype!=='leave')h+=pick;
     h+=note({leave:'例如：家中有事',out:'例如：拜訪客戶，下午回公司',trip:'例如：台中客戶拜訪',remote:'例如：在家處理報表'}[ftype]);
-    h+=ftype==='leave'?`<p class="hint">請假需要核准：員工由部門主管核准，主管由管理者核准。結果會用 LINE 通知。</p>`:`<p class="hint">直接登記，不需要核准。一起${ST[ftype][0]}的同事可以由一人代表回報，每個人會各自留下一筆紀錄。${ftype==='trip'?'出差的誤餐費，請在「誤餐費」另外申請。':''}</p>`;
+    h+=ftype==='leave'?`<p class="hint">請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。</p>`:`<p class="hint">直接登記，不需要核准。一起${ST[ftype][0]}的同事可以由一人代表回報，每個人會各自留下一筆紀錄。${ftype==='trip'?'出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差的誤餐費請在「誤餐費」另外申請。':''}登記後 3 天內可以自己取消。</p>`;
   }else if(ftype==='ot'){
     h+=`<label>加班日期<input type="date" id="f-date" value="${TODAY}" max="${TODAY}"></label><div class="two"><label>開始<input type="time" id="f-s" value="16:30" step="1800"></label><label>結束<input type="time" id="f-e" value="19:00" step="1800"></label></div><div class="checks" style="margin:-8px 0 14px"><label><input type="checkbox" id="f-otm" checked>有用晚餐（扣 30 分鐘）</label></div><p class="hint" id="f-oth" style="font-weight:600"></p>
     <div id="f-compw"><label>處理方式（假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>`+pick+note('例如：趕出貨');
     h+=`<p class="hint">晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。</p>`;
   }else{
     h+=`<label>日期<input type="date" id="f-date" value="${TODAY}" max="${TODAY}"></label><label>餐別</label><div class="checks" style="margin:-8px 0 14px">${MEALS.map(m=>`<label><input type="checkbox" name="meal" value="${m}" ${m==='午'?'checked':''}>${m}餐</label>`).join('')}</div><label>一起用餐的人（含代墊人）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>`;
-    h+=`<p class="hint">由一人代墊、一人申請：勾選一起用餐的同事就好，不用填金額，不需要核准。月報會把總餐數算給代墊人請款。限 3 天內登記，逾期請洽部門主管補登。</p>`;
+    h+=`<p class="hint">只有當天有出差紀錄的人可以申請。由一人代墊、一人申請：勾選一起用餐的同事就好，不用填金額，不需要核准。月報會把總餐數算給代墊人請款。限 3 天內登記，逾期請洽部門主管補登。</p>`;
   }
   return h+`<p class="err" id="ferr"></p><button class="primary">送出</button></form>`;
 }
@@ -283,13 +287,15 @@ async function submitForm(){
     if(t==='ot'){o.people=curPpl();if(!o.people.length)return err('請選擇回報人員');o.start=$('#f-s').value;o.end=$('#f-e').value;if(!o.start||!o.end)return err('請填寫加班時間');o.meal=$('#f-otm').checked;o.hrs=otCalc(o.start,o.end,o.meal).hrs;if(!(o.hrs>0))return err('請確認加班時間');o.comp=isWk(d)&&$('#f-comp').checked}
     else{o.meals=[...document.querySelectorAll('[name=meal]:checked')].map(x=>x.value);if(!o.meals.length)return err('請勾選至少一餐');
       o.people=curPpl();if(!o.people.length)return err('請選擇用餐人員');
+      for(const pid of o.people)if(!onTrip(pid,d))return err(`${per(pid).name} ${fmt(d)} 沒有出差紀錄，不能申請誤餐費`);
       for(const pid of o.people)for(const m of o.meals){const ex=S.recs.find(x=>x.type==='meal'&&x.from===d&&ppl(x).includes(pid)&&x.meals.includes(m));if(ex)return err(`${per(pid).name} ${fmt(d)} ${m}餐已由 ${per(ex.uid).name} 申請過`)}
       fppl=null}
   }else{
     o.from=$('#f-from').value;o.to=$('#f-to').value||o.from;
     if(!o.from)return err('請選擇開始日');if(o.to<o.from)return err('結束日不能早於開始日');
     if(GROUP.includes(t)){o.people=curPpl();if(!o.people.length)return err('請選擇回報人員')}
-    if(t==='leave'){o.sub=$('#f-sub').value;o.st=$('#f-st').value;o.et=$('#f-et').value;if(!(leaveHrs(o)>0))return err('請確認請假時間（扣除午休、週末後為 0 小時）');const q=leaveReq(who,o.sub,o);if(q&&q.req>q.b.rem)return err(`${o.sub}剩餘不足：剩 ${fmtH(q.b.rem)}，這次需要 ${fmtH(q.req)}`);const ap=approver(who);o.state=(u.admin||ap===u.id)?'approved':'pending'}
+    if(t==='trip'){o.st=$('#f-st').value;o.et=$('#f-et').value;o.hrs=leaveHrs(o);if(!(o.hrs>0))return err('請確認出差時間')}
+    if(t==='leave'){o.sub=$('#f-sub').value;o.agent=$('#f-agent').value;if(!o.agent)return err('請選擇代理人');if(o.agent===who)return err('代理人不能是自己');if(o.sub==='其他'&&!o.note)return err('假別選「其他」時，請在備註寫原因');o.st=$('#f-st').value;o.et=$('#f-et').value;if(!(leaveHrs(o)>0))return err('請確認請假時間（扣除午休、週末後為 0 小時）');const q=leaveReq(who,o.sub,o);if(q&&q.req>q.b.rem)return err(`${o.sub}剩餘不足：剩 ${fmtH(q.b.rem)}，這次需要 ${fmtH(q.req)}`);const ap=approver(who);o.state=(u.admin||ap===u.id)?'approved':'pending'}
   }
   const btn=$('#f .primary');btn.disabled=true;btn.textContent='送出中…';
   let list;
@@ -303,11 +309,11 @@ async function submitForm(){
   render();
 }
 
-const formLeave=()=>({from:$('#f-from').value,to:$('#f-to').value||$('#f-from').value,st:$('#f-st').value,et:$('#f-et').value});
+const formLeave=()=>({type:ftype,from:$('#f-from').value,to:$('#f-to').value||$('#f-from').value,st:$('#f-st').value,et:$('#f-et').value});
 function leaveReq(who,sub,x){const b=balances(who).find(y=>y.k===sub);if(!b||b.note)return null;return{b,req:x.from&&x.to>=x.from?leaveHrs(x):0}}
 function updOt(){const el=$('#f-oth');if(!el)return;const w=$('#f-compw'),dd=$('#f-date').value,wk=dd&&isWk(dd);if(w)w.style.display=wk?'':'none';const s=$('#f-s').value,e=$('#f-e').value;if(!s||!e){el.textContent='';return}const c=otCalc(s,e,$('#f-otm').checked);el.textContent=`${s}–${e} 共 ${c.raw} 小時`+(c.eve?`，扣晚餐 0.5 小時`:'')+(c.lunch?`，扣午休 ${c.lunch} 小時`:'')+`，計 ${c.hrs} 小時`+(dd&&!wk?'・平日加班，領加班費':'')}
 function updBal(){
-  const lh=$('#f-lh');if(lh){const x=formLeave();lh.textContent=x.from&&x.to>=x.from?`請假時數：${fmtH(leaveHrs(x))}（已扣除午休 12:00–13:00 和週末）`:''}
+  const lh=$('#f-lh');if(lh){const x=formLeave();lh.textContent=x.from&&x.to>=x.from?`${ftype==='trip'?'出差':'請假'}時數：${fmtH(leaveHrs(x))}（已扣除午休 12:00–13:00${ftype==='trip'?'':' 和週末'}）`:''}
   const el=$('#f-bal');if(!el)return;
   const who=$('#f-who')?.value||me().id,sub=$('#f-sub').value,b=balances(who).find(x=>x.k===sub);
   if(!b){el.style.display='none';return}el.style.display='';
@@ -320,10 +326,11 @@ function curPpl(){const payer=$('#f-who')?.value||me().id;if(!fppl)fppl=[payer];
 function updPpl(){
   const el=$('#f-ppl');if(!el)return;
   const sel=curPpl(),d=($('#f-date')||$('#f-from')).value;
+  const ok=p=>ftype!=='meal'||onTrip(p.id,d);
   const sug=ftype==='meal'?P.filter(p=>!sel.includes(p.id)&&statusOn(p.id,d)?.type==='trip'):[];
   el.innerHTML=`<div class="names">${sel.map(id=>`<button type="button" class="nm x" style="--c:var(--blue)" data-act="prm" data-v="${id}" aria-label="移除 ${esc(per(id).name)}">${esc(per(id).name)} ✕</button>`).join('')}</div>
   ${sug.length?`<p style="font-size:13px;color:var(--mut);margin:10px 0 4px">當天出差的同事</p><div class="names">${sug.map(p=>`<button type="button" class="chip" data-act="padd" data-v="${p.id}">＋ ${esc(p.name)}</button>`).join('')}</div>`:''}
-  <select id="f-add" style="margin-top:10px"><option value="">＋ 加入其他同事</option>${DEPTS.map(([id,n])=>`<optgroup label="${n}">${P.filter(p=>p.dept===id&&!sel.includes(p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+  <select id="f-add" style="margin-top:10px"><option value="">＋ 加入其他同事</option>${DEPTS.map(([id,n])=>`<optgroup label="${n}">${P.filter(p=>p.dept===id&&!sel.includes(p.id)&&ok(p)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>
   <p style="font-size:14px;margin:8px 0 0">共 <b>${sel.length}</b> 人${(()=>{const n=document.querySelectorAll('[name=meal]:checked').length;return n?`・${n} 餐別，合計 <b>${sel.length*n}</b> 餐`:''})()}</p>`;
 }
 function vApprove(){
@@ -331,7 +338,7 @@ function vApprove(){
   let h=`<h2>請假簽核</h2><p class="meta" style="color:var(--mut);margin:-6px 0 16px">以下同仁的請假由你核准。</p>`;
   if(!list.length)return h+`<div class="empty">目前沒有待核准的請假</div>`;
   return h+list.map(x=>{const p=per(x.uid);return `<div class="card"><div class="who" style="font-weight:800;font-size:18px">${esc(p.name)} <span class="meta" style="font-weight:400;color:var(--mut);font-size:14px">${DN[p.dept]}${p.mgr?'主管':''}</span></div>
-  <div style="margin:4px 0">${tag('leave')} ${esc(x.sub)}・${range(x.from,x.to)}${ltime(x)?'・'+ltime(x):''}・${fmtH(leaveHrs(x))}</div><div class="meta" style="color:var(--mut)">${esc(x.note)||'（無備註）'}</div>
+  <div style="margin:4px 0">${tag('leave')} ${esc(x.sub)}・${range(x.from,x.to)}${ltime(x)?'・'+ltime(x):''}・${fmtH(leaveHrs(x))}${x.agent?'・代理：'+esc(per(x.agent).name):''}</div><div class="meta" style="color:var(--mut)">${esc(x.note)||'（無備註）'}</div>
   <div class="acts"><button data-act="rej" data-id="${x.id}">退回</button><button class="ok" data-act="ok" data-id="${x.id}">核准</button></div></div>`}).join('');
 }
 
@@ -344,15 +351,15 @@ function vMine(){
   <p style="font-size:13px;color:var(--mut)">特休依勞基法年資級距計算，試用版以曆年（1/1–12/31）統計；正式版可改週年制。請假以小時計，一天 8 小時（07:30–16:30，扣午休）。事假、病假額度可在後台調整。</p>
   <div class="bal"><div><b>${otm}</b><span>本月加班（小時）</span></div><div><b>${otn}</b><span>本月誤餐（餐）</span></div></div><h3>紀錄</h3>`;
   if(!mine.length)return h+`<div class="empty">還沒有任何紀錄</div>`;
-  return h+mine.map(x=>`<div class="row"><div class="grow"><div class="who">${tag(x.type)} ${range(x.from,x.to)}</div><div class="meta">${esc(detail(x))}${detail(x)&&x.note?'・':''}${esc(x.note)}${x.by!==x.uid?'・'+esc(per(x.by).name)+'代登':''}${x.type==='meal'&&x.uid!==u.id?'・'+esc(per(x.uid).name)+'代墊':''}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${stateTag(x)}${lateTag(x)}${x.state==='pending'?`<button class="chip" data-act="withdraw" data-id="${x.id}">撤回</button>`:''}</div></div>`).join('');
+  return h+mine.map(x=>`<div class="row"><div class="grow"><div class="who">${tag(x.type)} ${range(x.from,x.to)}</div><div class="meta">${esc(detail(x))}${detail(x)&&x.note?'・':''}${esc(x.note)}${x.by!==x.uid?'・'+esc(per(x.by).name)+'代登':''}${x.type==='meal'&&x.uid!==u.id?'・'+esc(per(x.uid).name)+'代墊':''}</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${stateTag(x)}${lateTag(x)}${x.state==='pending'?`<button class="chip" data-act="withdraw" data-id="${x.id}">撤回</button>`:''}${canCancel(x)?cancelBtn(x):''}</div></div>`).join('');
 }
 
 function monthRange(){const b=parse(TODAY.slice(0,8)+'01');b.setMonth(b.getMonth()+mOff);return [ymd(b),ymd(new Date(b.getFullYear(),b.getMonth()+1,0)),b]}
 function monthRows(){
   const[a,b]=monthRange();
-  return scope().map(p=>{const c={leave:0,out:0,trip:0,remote:0,ot:0,meal:0,pay:0};S.recs.forEach(x=>{if(x.to<a||x.from>b)return;if(x.type==='meal'){const ps=ppl(x);if(ps.includes(p.id))c.meal+=x.meals.length;if(x.uid===p.id)c.pay+=x.meals.length*ps.length;return}if(x.uid!==p.id)return;if(x.type==='ot')c.ot+=x.hrs;else if(x.type==='leave'){if(x.state==='approved')c.leave+=leaveHrs(x,a,b)}else if(x.state==='ok')c[x.type]+=wdays(x.from>a?x.from:a,x.to<b?x.to:b)});return{p,c}});
+  return scope().map(p=>{const c={out:0,trip:0,ot:0,meal:0,pay:0};KINDS.forEach(k=>c['lv'+k]=0);S.recs.forEach(x=>{if(x.to<a||x.from>b)return;if(x.type==='meal'){const ps=ppl(x);if(ps.includes(p.id))c.meal+=x.meals.length;if(x.uid===p.id)c.pay+=x.meals.length*ps.length;return}if(x.uid!==p.id)return;if(x.type==='ot')c.ot+=x.hrs;else if(x.type==='leave'){if(x.state==='approved'&&KINDS.includes(x.sub))c['lv'+x.sub]+=leaveHrs(x,a,b)}else if(x.type==='trip'){if(x.state==='ok')c.trip+=leaveHrs(x,a,b)}else if(x.state==='ok')c[x.type]+=wdays(x.from>a?x.from:a,x.to<b?x.to:b)});return{p,c}});
 }
-const COLS=[['leave','請假時數'],['out','外出'],['trip','出差'],['remote','遠端'],['ot','加班時數'],['meal','用餐數'],['pay','代墊請款餐數']];
+const COLS=[...KINDS.map(k=>['lv'+k,k+'（時）']),['out','外出（天）'],['trip','出差（時）'],['ot','加班（時）'],['meal','用餐數'],['pay','代墊請款餐數']];
 function vMonth(){
   const[a,b,base]=monthRange(),rows=monthRows(),u=me();
   const tot=Object.fromEntries(COLS.map(([k])=>[k,rows.reduce((s,r)=>s+r.c[k],0)]));
@@ -361,13 +368,13 @@ function vMonth(){
   const tag2=x=>x.type==='meal'?'<span class="meta">代墊</span>':'';
   const cell=v=>`<td class="${v?'':'zero'}">${v||'0'}</td>`;
   let h=`<div class="datebar"><button class="ib" data-act="mon" data-v="-1" aria-label="上個月">‹</button><div class="d">${base.getFullYear()} 年 ${base.getMonth()+1} 月月報</div><button class="ib" data-act="mon" data-v="1" aria-label="下個月">›</button></div>
-  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">${u.admin||u.hr?'全公司':DN[u.dept]} ${rows.length} 人・外出、出差、遠端以工作日計，請假與加班以小時計</p>
-  <div class="bal"><div><b>${tot.leave}</b><span>請假時數</span></div><div><b>${tot.ot}</b><span>加班時數</span></div><div><b>${tot.meal}</b><span>誤餐餐數</span></div></div>
+  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">${u.admin||u.hr?'全公司':DN[u.dept]} ${rows.length} 人・外出以工作日計，請假、出差、加班以小時計</p>
+  <div class="bal"><div><b>${KINDS.reduce((s,k)=>s+tot['lv'+k],0)}</b><span>請假時數（已核准）</span></div><div><b>${tot.ot}</b><span>加班時數</span></div><div><b>${tot.meal}</b><span>誤餐餐數</span></div></div>
   <div class="scroll"><table><thead><tr><th>姓名</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(({p,c})=>`<tr><td>${esc(p.name)}</td>${COLS.map(([k])=>cell(c[k])).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>合計</td>${COLS.map(([k])=>`<td>${tot[k]}</td>`).join('')}</tr></tfoot></table></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="sec" data-act="copy">複製成 Excel 格式</button>${u.admin||u.hr?'<button class="sec" data-act="mail">寄 Excel 到我的信箱</button>':''}</div>
   <p style="font-size:13px;color:var(--mut)">${u.admin||u.hr?'「寄 Excel 到我的信箱」會寄出兩個檔案：每人一列的月報摘要，以及每一筆紀錄的明細。':'複製後可以直接貼到 Excel。'}</p>
   <h3>加班與誤餐明細・${det.length} 筆</h3>`;
-  h+=det.length?det.map(x=>`<div class="row"><div class="grow"><div class="who">${esc(per(x.uid).name)} ${tag2(x)} ${tag(x.type)}</div><div class="meta">${fmt(x.from)}・${esc(detail(x))}${x.note?'・'+esc(x.note):''}</div></div>${lateTag(x)}</div>`).join(''):`<div class="empty">本月沒有紀錄</div>`;
+  h+=det.length?det.map(x=>`<div class="row"><div class="grow"><div class="who">${esc(per(x.uid).name)} ${tag2(x)} ${tag(x.type)}</div><div class="meta">${fmt(x.from)}・${esc(detail(x))}${x.note?'・'+esc(x.note):''}</div></div>${lateTag(x)}${canCancel(x)?cancelBtn(x):''}</div>`).join(''):`<div class="empty">本月沒有紀錄</div>`;
   return h;
 }
 
@@ -410,6 +417,7 @@ document.addEventListener('click',e=>{
   else if(a==='padd'){curPpl().push(v);updPpl();return}
   else if(a==='prm'){fppl=curPpl().filter(x=>x!==v);updPpl();return}
   else if(a==='ok'||a==='rej'){b.disabled=true;api('decide',{id,ok:a==='ok'}).then(d=>{Object.assign(rec,d.rec);toast(`${a==='ok'?'已核准':'已退回'}，已用 LINE 通知 ${per(rec.uid).name}`);render()}).catch(e=>{b.disabled=false;if(e.message!=='auth')toast(e.message)});return}
+  else if(a==='cancel'){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定取消？';return}b.disabled=true;api('cancel',{id}).then(()=>{S.recs=S.recs.filter(x=>x.id!==id);toast('已取消');render()}).catch(e=>{b.disabled=false;b.textContent='取消';delete b.dataset.arm;if(e.message!=='auth')toast(e.message)});return}
   else if(a==='withdraw'){b.disabled=true;api('withdraw',{id}).then(()=>{S.recs=S.recs.filter(x=>x.id!==id);toast('已撤回請假申請');render()}).catch(e=>{b.disabled=false;if(e.message!=='auth')toast(e.message)});return}
   else if(a==='refresh'){b.disabled=true;refresh().then(()=>toast('已更新')).catch(e=>{b.disabled=false;if(e.message!=='auth')toast(e.message)});return}
   else if(a==='reload'){location.reload();return}
