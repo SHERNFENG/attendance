@@ -196,10 +196,13 @@ async function boot(){
     await refresh();
   }catch(e){if(e.message!=='auth')msg('無法載入',e.message)}
 }
+// 圖文選單的每一格連到 ?go=leave、?go=trip、?go=ot、?go=meal、?go=mine、?go=manage
+let GO=(()=>{const q=new URLSearchParams(location.search);let g=q.get('go');const st=q.get('liff.state');if(!g&&st)g=new URLSearchParams(st.replace(/^[^?]*\?/,'')).get('go');if(!g)g=(location.hash.match(/go=(\w+)/)||[])[1];return g})();
+function applyGo(){if(!GO)return;if(['leave','trip','ot','meal','out'].includes(GO)){view='form';ftype=GO;fppl=null}else if(GO==='mine')view='mine';else if(GO==='manage')view=role==='emp'?'mine':'board';GO=null}
 async function refresh(){
   const d=await api('init');
   if(d.unbound)return vBind();
-  load(d);render();
+  load(d);applyGo();render();
 }
 function vBind(){
   $('#nav').innerHTML='';$('#who').textContent='';
@@ -209,7 +212,7 @@ async function doBind(){
   const code=$('#bcode').value.trim(),btn=$('#bindf .primary');
   if(!/^\d{6}$/.test(code))return $('#berr').textContent='請輸入 6 位數字';
   btn.disabled=true;btn.textContent='綁定中…';
-  try{const d=await api('bind',{code});load(d);render();toast(`綁定完成，歡迎 ${ME.name}`)}
+  try{const d=await api('bind',{code});load(d);applyGo();render();toast(`綁定完成，歡迎 ${ME.name}`)}
   catch(e){btn.disabled=false;btn.textContent='綁定';if(e.message!=='auth')$('#berr').textContent=e.message}
 }
 
@@ -383,18 +386,19 @@ function vStaff(){
 }
 
 function tabs(){
-  const t=[['board','看板'],['form','回報']];
+  // 看板只給主管以上（主管、人事、管理者）；一般員工只有「我的」和「回報」
+  const t=role==='emp'?[['mine','我的'],['form','回報']]:[['board','看板'],['form','回報']];
   const ap=role==='mgr'||P.some(p=>approver(p.id)===me().id);
   if(ap)t.push(['approve','簽核']);
   if(role!=='emp')t.push(['month','月報']);
   if(role==='admin'||role==='hr')t.push(['staff','名單']);
-  if(role!=='admin')t.push(['mine','我的']);
+  if(role!=='admin'&&role!=='emp')t.push(['mine','我的']);
   return t;
 }
 function render(){
   $('#who').innerHTML=`${esc(ME.name)}<span>${role==='admin'?'管理者':role==='hr'?'人事':role==='mgr'?esc(ME.dept)+'主管':esc(ME.dept)}</span>`;
   const u=me(),pend=S.recs.filter(x=>x.type==='leave'&&x.state==='pending'&&approver(x.uid)===u.id).length;
-  const t=tabs();if(!t.some(x=>x[0]===view))view='board';
+  const t=tabs();if(!t.some(x=>x[0]===view))view=t[0][0];
   $('#nav').innerHTML=t.map(([k,n])=>`<button data-act="go" data-v="${k}" class="${k===view?'on':''}">${n}${k==='approve'&&pend?`<em>${pend}</em>`:''}</button>`).join('');
   $('#view').innerHTML=`${({board:vBoard,form:vForm,approve:vApprove,mine:vMine,month:vMonth,staff:vStaff})[view]()}<div class="foot"><button data-act="refresh">重新整理</button></div>`;
   updBal();updPpl();updOt();
