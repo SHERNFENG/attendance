@@ -123,7 +123,7 @@ nav em{font-style:normal;font-size:11px;background:var(--red);color:#fff;border-
 
 <script>
 window.onerror=function(m){var v=document.getElementById('view');if(v)v.innerHTML='<h2>無法載入</h2><p>'+String(m).replace(/</g,'&lt;')+'</p><p>請把 LINE 和手機系統更新到最新版後再試，或截圖給管理者。</p>'};
-setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML||/載入中/.test(v.innerHTML)))v.innerHTML='<h2>載入時間太久</h2><p>請確認網路連線，把這個畫面關掉後再從選單打開一次。若一直出現，請截圖給管理者。</p>'},15000);
+setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML||/載入中/.test(v.innerHTML))){var ua=navigator.userAgent,io=(ua.match(/OS (\d+[_\d]*)/)||[])[1]||'',ln=(ua.match(/Line\/([\d.]+)/)||[])[1]||'';v.innerHTML='<h2>載入時間太久</h2><p>請確認網路連線，把這個畫面關掉後再從選單打開一次。若一直出現，請截圖給管理者。</p><p style="font-size:13px;color:#5b6270">停在：'+(window.__stage||'載入程式')+'<br>iOS '+io.replace(/_/g,'.')+'・LINE '+ln+'<br>'+(window.liff?'LIFF '+(liff.getVersion?liff.getVersion():''):'LIFF 未載入')+'</p>'}},15000);
 </script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
@@ -451,7 +451,9 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     if (/在這裡/.test(CONFIG.LIFF_ID + CONFIG.API_URL)) return msg("尚未完成設定", "請在 index.html 搜尋「在這裡貼上」，在 CONFIG 填入 LIFF ID 和 Apps Script 網址。");
     $("#view").innerHTML = '<div class="empty">載入中…</div>';
     try {
+      window.__stage = "LINE 初始化（liff.init）";
       await liff.init({ liffId: CONFIG.LIFF_ID });
+      window.__stage = "LINE 登入確認";
       GO = readGo() || GO;
       if (!liff.isLoggedIn()) {
         liff.login({ redirectUri: location.href });
@@ -472,7 +474,9 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   };
   let GO = readGo();
   async function refresh() {
+    window.__stage = "連線到 Google 讀取資料";
     const d = await api("init");
+    window.__stage = "顯示畫面";
     if (d.unbound) return vBind2();
     load2(d);
     applyGo2();
