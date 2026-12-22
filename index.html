@@ -76,6 +76,7 @@ main h3{font-size:17px;font-weight:700;margin:22px 0 8px;display:flex;align-item
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
 .seg button{min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-weight:700}
 .seg button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.presets{display:flex;gap:8px;margin:-8px 0 14px}.presets .chip{flex:1;min-height:44px;font-weight:700;font-size:15px}.presets .chip.on{border:2px solid var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)}
 form label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:0 0 14px}
 form input:not([type=checkbox]):not([type=radio]),form select{display:block;width:100%;margin-top:6px;min-height:48px;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -121,6 +122,7 @@ nav em{font-style:normal;font-size:11px;background:var(--red);color:#fff;border-
 <nav><div id="nav"></div></nav>
 <div id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script>
 window.onerror=function(m){var v=document.getElementById('view');if(v)v.innerHTML='<h2>無法載入</h2><p>'+String(m).replace(/</g,'&lt;')+'</p><p>請把 LINE 和手機系統更新到最新版後再試，或截圖給管理者。</p>'};
 setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML||/載入中/.test(v.innerHTML))){var ua=navigator.userAgent,io=(ua.match(/OS (\d+[_\d]*)/)||[])[1]||'',ln=(ua.match(/Line\/([\d.]+)/)||[])[1]||'';v.innerHTML='<h2>載入時間太久</h2><p>請確認網路連線，把這個畫面關掉後再從選單打開一次。若一直出現，請截圖給管理者。</p><p style="font-size:13px;color:#5b6270">停在：'+(window.__stage||'載入程式')+'<br>iOS '+io.replace(/_/g,'.')+'・LINE '+ln+'<br>'+(window.liff?'LIFF '+(liff.getVersion?liff.getVersion():''):'LIFF 未載入')+'</p>'}},15000);
@@ -143,6 +145,8 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     S.recs = d.recs;
     ME = per(d.me.id);
     role = ME.role;
+    S.bver = d.version || "";
+    S.quota = d.quota || null;
   }, applyGo2 = function() {
     if (!GO) return;
     if (["leave", "trip", "ot", "meal"].includes(GO)) {
@@ -151,6 +155,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       fppl = null;
     } else if (GO === "mine") view = "mine";
     else if (GO === "manage") view = role === "emp" ? "mine" : "board";
+    else if (GO === "approve") view = "approve";
     GO = null;
   }, vBind2 = function() {
     $("#nav").innerHTML = "";
@@ -183,17 +188,17 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const pick = '<label>回報人員（可以代表同事一起回報）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>';
     const note = (ph) => '<label>備註<input id="f-note" placeholder="'.concat(ph, '"></label>');
     if (STATUS.includes(ftype)) {
-      if (ftype === "leave") h += '<label>假別<select id="f-sub">'.concat(KINDS.map((x) => "<option>".concat(x, "</option>")).join(""), '</select></label><p class="hint" id="f-bal"></p><label>代理人<select id="f-agent"><option value="">請選擇代理人</option>').concat(DEPTS.map(([id, n]) => '<optgroup label="'.concat(esc(n), '">').concat(P.filter((p) => p.dept === id).map((p) => '<option value="'.concat(p.id, '">').concat(esc(p.name), "</option>")).join(""), "</optgroup>")).join(""), "</select></label>");
+      if (ftype === "leave") h += '<label>假別<select id="f-sub">'.concat(KINDS.map((x) => "<option>".concat(x, "</option>")).join(""), '</select></label><p class="hint" id="f-bal"></p><label>代理人<select id="f-agent"><option value="">請選擇代理人</option>').concat(DEPTS.map(([id, n]) => '<optgroup label="'.concat(esc(n), '">').concat(P.filter((p) => p.dept === id).map((p) => '<option value="'.concat(p.id, '">').concat(esc(p.name), "</option>")).join(""), "</optgroup>")).join(""), '</select></label><p id="f-agh" style="font-size:13px;color:var(--mut);margin:-10px 0 14px"></p>');
       const tsel = (id, v) => '<select id="'.concat(id, '">').concat(TIMES.map((t) => "<option ".concat(t === v ? "selected" : "", ">").concat(t, "</option>")).join(""), "</select>");
-      h += ftype === "leave" || ftype === "trip" ? '<div class="two"><label>開始日<input type="date" id="f-from" value="'.concat(TODAY, '"></label><label>開始時間').concat(tsel("f-st", "07:30"), '</label></div><div class="two"><label>結束日<input type="date" id="f-to" value="').concat(TODAY, '"></label><label>結束時間').concat(tsel("f-et", "16:30"), '</label></div><p class="hint" id="f-lh" style="font-weight:600"></p>') : '<div class="two"><label>開始日<input type="date" id="f-from" value="'.concat(TODAY, '"></label><label>結束日<input type="date" id="f-to" value="').concat(TODAY, '"></label></div>');
+      h += ftype === "leave" || ftype === "trip" ? '<label>時段</label><div class="presets">'.concat([["full", "全天"], ["am", "上午"], ["pm", "下午"]].map(([k, n]) => '<button type="button" class="chip" data-act="preset" data-v="'.concat(k, '">').concat(n, "</button>")).join(""), '</div><div class="two"><label>開始日<input type="date" id="f-from" value="').concat(TODAY, '"></label><label>開始時間').concat(tsel("f-st", "07:30"), '</label></div><div class="two"><label>結束日<input type="date" id="f-to" value="').concat(TODAY, '"></label><label>結束時間').concat(tsel("f-et", "16:30"), '</label></div><p class="hint" id="f-lh" style="font-weight:600"></p>') : '<div class="two"><label>開始日<input type="date" id="f-from" value="'.concat(TODAY, '"></label><label>結束日<input type="date" id="f-to" value="').concat(TODAY, '"></label></div>');
       if (ftype !== "leave") h += pick;
       h += note({ leave: "例如：家中有事", out: "例如：拜訪客戶，下午回公司", trip: "例如：台中客戶拜訪", remote: "例如：在家處理報表" }[ftype]);
-      h += ftype === "leave" ? '<p class="hint">請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。</p>' : '<p class="hint">直接登記，不需要核准。一起'.concat(ST[ftype][0], "的同事可以由一人代表回報，每個人會各自留下一筆紀錄。").concat(ftype === "trip" ? "出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差的誤餐費請在「誤餐費」另外申請。" : "", "登記後 3 天內可以自己取消。</p>");
+      h += ftype === "leave" ? '<p class="hint">請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。</p>' : '<p class="hint">直接登記，不需要核准。一起'.concat(ST[ftype][0], "的同事可以由一人代表回報，每個人會各自留下一筆紀錄。").concat(ftype === "trip" ? "出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。" : "", "登記後 3 天內可以自己取消。</p>");
     } else if (ftype === "ot") {
       h += '<label>加班日期<input type="date" id="f-date" value="'.concat(TODAY, '" max="').concat(TODAY, '"></label><div class="two"><label>開始<input type="time" id="f-s" value="16:30" step="1800"></label><label>結束<input type="time" id="f-e" value="19:00" step="1800"></label></div><div class="checks" style="margin:-8px 0 14px"><label><input type="checkbox" id="f-otm" checked>有用晚餐（扣 30 分鐘）</label></div><p class="hint" id="f-oth" style="font-weight:600"></p>\n    <div id="f-compw"><label>處理方式（假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>') + pick + note("例如：趕出貨");
       h += '<p class="hint">晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。</p>';
     } else {
-      h += '<label>日期<input type="date" id="f-date" value="'.concat(TODAY, '" max="').concat(TODAY, '"></label><label>餐別</label><div class="checks" style="margin:-8px 0 14px">').concat(MEALS.map((m) => '<label><input type="checkbox" name="meal" value="'.concat(m, '" ').concat(m === "午" ? "checked" : "", ">").concat(m, "餐</label>")).join(""), '</div><label>一起用餐的人（含代墊人）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>');
+      h += "".concat(mealPre ? '<div class="hint" style="border:1.5px solid var(--blue)">出差已登記。要一起申請 '.concat(fmt(mealPre.date), '的誤餐費嗎？一起出差的人已經帶入，勾選餐別後送出就好。<div style="margin-top:8px"><button type="button" class="chip" data-act="skipmeal">不用，略過</button></div></div>') : "", '<label>日期<input type="date" id="f-date" value="').concat(mealPre ? mealPre.date : TODAY, '" max="').concat(TODAY, '"></label><label>餐別</label><div class="checks" style="margin:-8px 0 14px">').concat(MEALS.map((m) => '<label><input type="checkbox" name="meal" value="'.concat(m, '" ').concat(m === "午" ? "checked" : "", ">").concat(m, "餐</label>")).join(""), '</div><label>一起用餐的人（含代墊人）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>');
       h += '<p class="hint">只有當天有出差紀錄的人可以申請。由一人代墊、一人申請：勾選一起用餐的同事就好，不用填金額，不需要核准。月報會把總餐數算給代墊人請款。限 3 天內登記，逾期請洽部門主管補登。</p>';
     }
     return h + '<p class="err" id="ferr"></p><button class="primary">送出</button></form>';
@@ -213,6 +218,22 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     }
     const c = otCalc(s, e, $("#f-otm").checked);
     el.textContent = "".concat(s, "–").concat(e, " 共 ").concat(c.raw, " 小時") + (c.eve ? "，扣晚餐 0.5 小時" : "") + (c.lunch ? "，扣午休 ".concat(c.lunch, " 小時") : "") + "，計 ".concat(c.hrs, " 小時") + (dd && !wk ? "・平日加班，領加班費" : "");
+  }, markPreset2 = function() {
+    const st = $("#f-st"), et = $("#f-et");
+    if (!st) return;
+    const one = $("#f-from").value === ($("#f-to").value || $("#f-from").value), a = st.value, b = et.value;
+    const k = a === "07:30" && b === "16:30" ? "full" : one && a === "07:30" && b === "12:00" ? "am" : one && a === "13:00" && b === "16:30" ? "pm" : "";
+    document.querySelectorAll("[data-act=preset]").forEach((x) => x.classList.toggle("on", x.dataset.v === k));
+  }, initAgent2 = function() {
+    var _a;
+    const s = $("#f-agent");
+    if (!s || s.value) return;
+    const who = ((_a = $("#f-who")) == null ? void 0 : _a.value) || me().id, a = mem("att-agent-" + who);
+    if (a && a !== who && P.some((p) => p.id === a)) {
+      s.value = a;
+      const h = $("#f-agh");
+      if (h) h.textContent = "已帶入上次的代理人，可以更改";
+    }
   }, updBal2 = function() {
     var _a;
     const lh = $("#f-lh");
@@ -220,6 +241,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       const x = formLeave();
       lh.textContent = x.from && x.to >= x.from ? "".concat(ftype === "trip" ? "出差" : "請假", "時數：").concat(fmtH(leaveHrs(x)), "（已扣除午休 12:00–13:00").concat(ftype === "trip" ? "" : " 和週末", "）") : "";
     }
+    markPreset2();
     const el = $("#f-bal");
     if (!el) return;
     const who = ((_a = $("#f-who")) == null ? void 0 : _a.value) || me().id, sub = $("#f-sub").value, b = balances2(who).find((x) => x.k === sub);
@@ -307,7 +329,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     h += det.length ? det.map((x) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(per(x.uid).name), " ").concat(tag2(x), " ").concat(tag(x.type), '</div><div class="meta">').concat(fmt(x.from), "・").concat(esc(detail(x))).concat(x.note ? "・" + esc(x.note) : "", "</div></div>").concat(lateTag(x)).concat(canCancel(x) ? cancelBtn(x) : "", "</div>")).join("") : '<div class="empty">本月沒有紀錄</div>';
     return h;
   }, vStaff2 = function() {
-    return '<h2>員工名單</h2><p style="color:var(--mut);margin:-6px 0 16px">要新增、停用員工或調整部門、主管，請直接修改 Google 試算表的「員工」工作表，改完回到這裡按「重新整理」。</p>'.concat(DEPTS.map(([id, name]) => {
+    return "<h2>員工名單</h2>".concat(quotaCard(), '<p style="color:var(--mut);margin:-6px 0 16px">要新增、停用員工或調整部門、主管，請直接修改 Google 試算表的「員工」工作表，改完回到這裡按「重新整理」。</p>').concat(DEPTS.map(([id, name]) => {
       const ps = P.filter((p) => p.dept === id);
       return "<h3>".concat(name, "・").concat(ps.length, ' 人</h3><div class="scroll"><table><thead><tr><th>姓名</th><th>到職日</th><th>特休剩</th><th>調假剩</th><th>事假剩</th><th>病假剩</th><th>LINE</th></tr></thead><tbody>').concat(ps.map((p) => {
         const b = Object.fromEntries(balances2(p.id).map((x) => [x.k, x]));
@@ -328,12 +350,13 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const t = tabs2();
     if (!t.some((x) => x[0] === view)) view = t[0][0];
     $("#nav").innerHTML = t.map(([k, n]) => '<button data-act="go" data-v="'.concat(k, '" class="').concat(k === view ? "on" : "", '">').concat(n).concat(k === "approve" && pend ? "<em>".concat(pend, "</em>") : "", "</button>")).join("");
-    $("#view").innerHTML = "".concat({ board: vBoard2, form: vForm2, approve: vApprove2, mine: vMine2, month: vMonth2, staff: vStaff2 }[view](), '<div class="foot"><button data-act="refresh">重新整理</button></div>');
+    $("#view").innerHTML = "".concat({ board: vBoard2, form: vForm2, approve: vApprove2, mine: vMine2, month: vMonth2, staff: vStaff2 }[view](), '<div class="foot"><button data-act="refresh">重新整理</button><div>版本 ').concat(VERSION, "・後端 ").concat(esc(S.bver || "舊版")).concat(!S.bver || S.bver < NEED_API ? '<br><span style="color:var(--red)">後端還是舊版：請在 Apps Script 按「部署 → 管理部署作業」部署新版本</span>' : "", "</div></div>");
     updBal2();
     updPpl2();
     updOt2();
+    initAgent2();
   };
-  var balances = balances2, load = load2, applyGo = applyGo2, vBind = vBind2, vBoard = vBoard2, vForm = vForm2, leaveReq = leaveReq2, updOt = updOt2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, vApprove = vApprove2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
+  var balances = balances2, load = load2, applyGo = applyGo2, vBind = vBind2, vBoard = vBoard2, vForm = vForm2, leaveReq = leaveReq2, updOt = updOt2, markPreset = markPreset2, initAgent = initAgent2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, vApprove = vApprove2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pad = (n) => String(n).padStart(2, "0");
@@ -406,10 +429,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const d = Math.floor(h / 8), r = h - d * 8;
     return (neg ? "-" : "") + (d && r ? "".concat(d, " 天 ").concat(r, " 小時") : d ? "".concat(d, " 天") : "".concat(r, " 小時"));
   };
-  const CONFIG = {
-    LIFF_ID: "2013221960-gKGxiBlh",
-    API_URL: "https://script.google.com/macros/s/AKfycbwIxVpxi4FXzh3AibQg1OGVCopyD7L3CoIqyb9S3VUsueUUN_lIstgS5RfCzGNw9tg/exec"
-  };
+  const CONFIG = window.ATT_CONFIG || {};
   let P = [], ADM = [], DEPTS = [], DN = {}, ME = null, S = { recs: [] };
   const YR = TODAY.slice(0, 4);
   const seniority = (p) => p.hire ? diffD(TODAY, p.hire) / 365.25 : 0;
@@ -423,6 +443,16 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   const approver = (uid) => per(uid).appr || null;
   let role = "emp", view = "board", bdate = TODAY, mOff = 0, ftype = "leave", fppl = null;
   const ppl = (x) => x.people && x.people.length ? x.people : [x.uid];
+  let mealPre = null;
+  const mem = (k, v) => {
+    try {
+      if (v === void 0) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (e) {
+      return null;
+    }
+  };
+  const VERSION = "2026.12.22", NEED_API = "2026.12.22";
   const me = () => ME;
   const scope = () => {
     const u = me();
@@ -448,7 +478,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     $("#view").innerHTML = "<h2>".concat(esc(t), "</h2><p>").concat(esc(b), '</p><button class="sec" data-act="reload">重新載入</button>');
   };
   async function boot() {
-    if (/在這裡/.test(CONFIG.LIFF_ID + CONFIG.API_URL)) return msg("尚未完成設定", "請在 index.html 搜尋「在這裡貼上」，在 CONFIG 填入 LIFF ID 和 Apps Script 網址。");
+    if (!CONFIG.LIFF_ID || !CONFIG.API_URL || /在這裡/.test(CONFIG.LIFF_ID + CONFIG.API_URL)) return msg("尚未完成設定", "找不到 config.js，或 config.js 裡的 LIFF ID、Apps Script 網址還沒填好。config.js 要跟 index.html 放在 GitHub 的同一個地方。");
     $("#view").innerHTML = '<div class="empty">載入中…</div>';
     try {
       window.__stage = "LINE 初始化（liff.init）";
@@ -628,6 +658,20 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       toast("已送出，已用 LINE 通知".concat(ap ? " " + per(ap).name + " " : "主管", "核准"));
     } else if (list.length > 1) toast("已登記：".concat(ST[t][0], "・").concat(list.length, " 人").concat(o.late ? "（逾期補登）" : ""));
     else toast("已登記：".concat(o.uid === u.id ? "" : per(o.uid).name + " ").concat(ST[t][0]).concat(o.late ? "（逾期補登）" : ""));
+    if (t === "leave") mem("att-agent-" + o.uid, o.agent);
+    if (t === "meal") mealPre = null;
+    if (t === "trip") {
+      const md = o.to < TODAY ? o.to : TODAY;
+      if (o.from <= TODAY && (role !== "emp" || diffD(TODAY, md) <= 3)) {
+        mealPre = { date: md, people: list.map((x) => x.uid) };
+        ftype = "meal";
+        fppl = mealPre.people.slice();
+        view = "form";
+        render2();
+        scrollTo(0, 0);
+        return;
+      }
+    }
     if (STATUS.includes(t)) {
       bdate = o.from;
       view = list.length === 1 && o.uid === u.id && role === "emp" ? "mine" : "board";
@@ -636,6 +680,12 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   }
   const formLeave = () => ({ type: ftype, from: $("#f-from").value, to: $("#f-to").value || $("#f-from").value, st: $("#f-st").value, et: $("#f-et").value });
   const COLS = [...KINDS.map((k) => ["lv" + k, k + "（時）"]), ["trip", "出差（時）"], ["ot", "加班（時）"], ["meal", "用餐數"], ["pay", "代墊請款餐數"]];
+  const quotaCard = () => {
+    const q = S.quota;
+    if (!q) return '<p class="hint">無法取得本月 LINE 通知用量，請確認指令碼屬性 LINE_MESSAGING_TOKEN。</p>';
+    const pct = q.limit ? Math.min(100, q.used / q.limit * 100) : 0, hot = q.limit && q.used >= q.limit * 0.8;
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:17px">本月 LINE 通知</b><span style="font-size:13px;color:var(--mut)">'.concat(q.demo ? "試用版示範數字" : (q.at ? q.at + " 更新・" : "") + "每 10 分鐘更新", '</span></div><div style="font-size:30px;font-weight:900;margin:4px 0">').concat(q.used, '<small style="font-size:15px;color:var(--mut);font-weight:600"> / ').concat(q.limit || "不限", " 則</small></div>").concat(q.limit ? '<div class="mini"><i style="width:'.concat(pct, "%;background:").concat(hot ? "var(--red)" : "var(--blue)", '"></i></div>') : "", '<p style="font-size:13px;color:').concat(hot ? "var(--red)" : "var(--mut)", ';margin:8px 0 0">').concat(hot ? "快用完了。超過後當月的 LINE 通知會發不出去，系統本身照常可以用，下個月 1 日自動恢復。" : "包含請假申請、核准結果、代理通知和每天早上的待核准提醒。用到 8 成時，系統會寄 Email 提醒人事和管理者。", "</p></div>");
+  };
   document.addEventListener("change", (e) => {
     const id = e.target.id;
     if (["f-who", "f-sub", "f-from", "f-to", "f-st", "f-et"].includes(id)) updBal2();
@@ -643,6 +693,18 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     if (id === "f-who" && ftype === "meal") {
       fppl = null;
       updPpl2();
+    }
+    if (id === "f-who" && ftype === "leave") {
+      const s = $("#f-agent");
+      if (s) {
+        s.value = "";
+        $("#f-agh").textContent = "";
+        initAgent2();
+      }
+    }
+    if (id === "f-agent") {
+      const h = $("#f-agh");
+      if (h) h.textContent = "";
     }
     if (id === "f-date" || id === "f-from" || e.target.name === "meal") updPpl2();
     if (id === "f-add" && e.target.value) {
@@ -669,6 +731,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id, rec = S.recs.find((x) => x.id === id);
     if (a === "go") {
       view = v;
+      mealPre = null;
       scrollTo(0, 0);
     } else if (a === "day") bdate = addD(bdate, +v);
     else if (a === "today") bdate = TODAY;
@@ -676,6 +739,19 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     else if (a === "ftype") {
       ftype = v;
       fppl = null;
+      mealPre = null;
+    } else if (a === "preset") {
+      const tp = { full: ["07:30", "16:30"], am: ["07:30", "12:00"], pm: ["13:00", "16:30"] }[v];
+      $("#f-st").value = tp[0];
+      $("#f-et").value = tp[1];
+      if (v !== "full") $("#f-to").value = $("#f-from").value;
+      updBal2();
+      return;
+    } else if (a === "skipmeal") {
+      mealPre = null;
+      fppl = null;
+      ftype = "leave";
+      view = role === "emp" ? "mine" : "board";
     } else if (a === "padd") {
       curPpl2().push(v);
       updPpl2();
