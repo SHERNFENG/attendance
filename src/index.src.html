@@ -133,17 +133,20 @@ const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const diffD=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
 const isWk=s=>{const g=parse(s).getDay();return g===0||g===6};
+// 休假日：照行事曆（政府行事曆＋公司安排），沒寫的日子週六、日放假
+const isOff=s=>{const c=S.cal&&S.cal[s];return c?c[0]===1:isWk(s)};
+const dayName=s=>{const c=S.cal&&S.cal[s];return c&&c[1]?c[1]:(isWk(s)?'週末':'')};
 const WD='日一二三四五六';
 const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
 const range=(a,b)=>a===b?fmt(a):fmt(a)+' – '+fmt(b);
-const wdays=(a,b)=>{let n=0;for(let d=a;d<=b;d=addD(d,1))if(!isWk(d))n++;return n};
+const wdays=(a,b)=>{let n=0;for(let d=a;d<=b;d=addD(d,1))if(!isOff(d))n++;return n};
 const hrs=(s,e)=>{const[a,b]=s.split(':').map(Number),[c,d]=e.split(':').map(Number);let m=c*60+d-a*60-b;if(m<0)m+=1440;return Math.round(m/30)/2};
 const TODAY=ymd(new Date());
 const tm=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
 const ov=(s,e,a,b)=>Math.max(0,Math.min(e,b)-Math.max(s,a));
 const WORK=[['07:30','12:00'],['13:00','16:30']];
 const TIMES=[];WORK.forEach(([a,b])=>{for(let m=tm(a);m<=tm(b);m+=30)TIMES.push(pad(Math.floor(m/60))+':'+pad(m%60))});
-const leaveHrs=(x,a='',b='9')=>{let n=0;const st=x.st||'07:30',et=x.et||'16:30';for(let d=x.from>a?x.from:a;d<=x.to&&d<=b;d=addD(d,1)){if(isWk(d)&&x.type!=='trip')continue;const s=tm(d===x.from?st:'07:30'),e=tm(d===x.to?et:'16:30');WORK.forEach(([p,q])=>n+=ov(s,e,tm(p),tm(q)))}return n/60};
+const leaveHrs=(x,a='',b='9')=>{let n=0;const st=x.st||'07:30',et=x.et||'16:30';for(let d=x.from>a?x.from:a;d<=x.to&&d<=b;d=addD(d,1)){if(isOff(d)&&x.type!=='trip')continue;const s=tm(d===x.from?st:'07:30'),e=tm(d===x.to?et:'16:30');WORK.forEach(([p,q])=>n+=ov(s,e,tm(p),tm(q)))}return n/60};
 const otCalc=(s,e,meal=true)=>{const a=tm(s);let b=tm(e);if(b<=a)b+=1440;const raw=(b-a)/60;const lunch=ov(a,b,tm('12:00'),tm('13:00'))/60;const eve=meal&&a>=tm('16:30')&&raw>.5?.5:0;return{raw,ded:lunch+eve,hrs:raw-lunch-eve,eve,lunch}};
 const fmtH=h=>{h=Math.round(h*2)/2;const neg=h<0;h=Math.abs(h);const d=Math.floor(h/8),r=h-d*8;return (neg?'-':'')+(d&&r?`${d} 天 ${r} 小時`:d?`${d} 天`:`${r} 小時`)};
 
@@ -171,14 +174,14 @@ let role='emp',view='board',bdate=TODAY,mOff=0,ftype='leave',fppl=null;
 const ppl=x=>x.people&&x.people.length?x.people:[x.uid];
 let mealPre=null; // 出差送出後，帶入誤餐費的日期和人員
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const VERSION='2026.12.22',NEED_API='2026.12.22';
+const VERSION='2026.12.23',NEED_API='2026.12.23';
 const me=()=>ME;
 const scope=()=>{const u=me();return u.admin||u.hr?P:u.mgr?P.filter(p=>p.dept===u.dept):[u]};
 function load(d){
   const all=d.staff.map(x=>({...x,dept:x.dept||'未分部門',mgr:x.role==='mgr',hr:x.role==='hr',admin:x.role==='admin'}));
   P=all.filter(x=>!x.admin);ADM=all.filter(x=>x.admin);
   DEPTS=[...new Set(P.map(p=>p.dept))].map(n=>[n,n]);DN=Object.fromEntries(DEPTS);
-  S.recs=d.recs;ME=per(d.me.id);role=ME.role;S.bver=d.version||'';S.quota=d.quota||null;
+  S.recs=d.recs;ME=per(d.me.id);role=ME.role;S.bver=d.version||'';S.quota=d.quota||null;S.cal=d.cal||{};
 }
 async function api(action,data={}){
   const res=await fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:liff.getIDToken(),...data})});
@@ -243,13 +246,32 @@ const leavePower=x=>role==='admin'||role==='hr'||approver(x.uid)===me().id||(rol
 const leaveBtn=x=>{if(!x||x.type!=='leave'||x.state!=='approved')return'';const own=x.uid===me().id||x.by===me().id,pw=leavePower(x);if(!own&&!pw)return'';const l=pw||!started(x)?'取消請假':'申請銷假';return `<button class="chip" data-act="lcancel" data-id="${esc(x.id)}" data-l="${l}">${l}</button>`};
 const statusOn=(uid,d)=>S.recs.find(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
 
+// 日期列（看板共用）
+const dateBar=()=>`<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">${fmt(bdate)}</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>
+  <div style="text-align:center;margin-top:8px">${bdate===TODAY?'<span class="tag" style="--c:var(--blue)">今天</span>':'<button class="chip" data-act="today">回到今天</button>'}</div>`;
+
+// 休假日：預設大家休假，只列出這天有出差或加班的人
+function vBoardOff(){
+  const ots=S.recs.filter(x=>x.type==='ot'&&x.from===bdate&&x.state!=='withdrawn'&&x.state!=='rejected');
+  const rows=P.map(p=>{const r=statusOn(p.id,bdate),trip=r&&r.type==='trip'?r:null,ot=ots.find(x=>x.uid===p.id)||null;return {p,trip,ot}});
+  const tr=rows.filter(x=>x.trip),ov=rows.filter(x=>x.ot&&!x.trip),on=tr.length+ov.length;
+  const line=(p,meta,r)=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc(meta.filter(Boolean).join('・'))}</div></div>${canCancel(r)?cancelBtn(r):''}</div>`;
+  let h=dateBar()+`<div class="hero"><b>${on}</b><span>/ ${P.length} 人上班</span></div>
+  <div style="text-align:center;margin:-4px 0 6px"><span class="tag" style="--c:var(--mut)">休假日${dayName(bdate)?'・'+esc(dayName(bdate)):''}</span></div>
+  <div class="legend"><span><i class="dot" style="--c:var(--${ST.trip[1]})"></i>出差 ${tr.length}</span><span><i class="dot" style="--c:var(--${ST.ot[1]})"></i>加班 ${ov.length}</span><span>其餘休假</span></div>`;
+  if(!on)h+=`<h3>上班的人</h3><div class="empty">休假日，沒有人出差或加班</div>`;
+  if(tr.length)h+=`<h3><i class="dot" style="--c:var(--${ST.trip[1]})"></i>出差・${tr.length} 人</h3>`+tr.map(({p,trip})=>line(p,[ltime(trip)||'全天',trip.note,trip.from!==trip.to?range(trip.from,trip.to):''],trip)).join('');
+  if(ov.length)h+=`<h3><i class="dot" style="--c:var(--${ST.ot[1]})"></i>加班・${ov.length} 人</h3>`+ov.map(({p,ot})=>line(p,[`${ot.start}–${ot.end}`,ot.hrs?fmtH(ot.hrs):'',ot.note],ot)).join('');
+  h+=`<h3>各部門</h3><div class="depts">${DEPTS.map(([id,name])=>{const ps=rows.filter(x=>x.p.dept===id),n=ps.filter(x=>x.trip||x.ot).length;return `<div class="dept"><h4>${name}<small>上班 ${n} / ${ps.length}</small></h4><div class="names">${ps.map(({p,trip,ot})=>{const t=trip?'trip':ot?'ot':'';return t?`<span class="nm x" style="--c:var(--${ST[t][1]})">${esc(p.name)} · ${ST[t][0]}</span>`:`<span class="nm" style="opacity:.55">${esc(p.name)}</span>`}).join('')}</div></div>`}).join('')}</div>`;
+  return h;
+}
+
 function vBoard(){
+  if(isOff(bdate))return vBoardOff();
   const rows=P.map(p=>({p,r:statusOn(p.id,bdate)})),ex=rows.filter(x=>x.r);
   const cnt={};ex.forEach(x=>cnt[x.r.type]=(cnt[x.r.type]||0)+1);
   const present=P.length-ex.length;
-  let h=`<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">${fmt(bdate)}</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>
-  <div style="text-align:center;margin-top:8px">${bdate===TODAY?'<span class="tag" style="--c:var(--blue)">今天</span>':'<button class="chip" data-act="today">回到今天</button>'}</div>
-  <div class="hero"><b>${present}</b><span>/ ${P.length} 人出勤${isWk(bdate)?'（週末）':''}</span></div>
+  let h=dateBar()+`<div class="hero"><b>${present}</b><span>/ ${P.length} 人出勤${dayName(bdate)?'（'+esc(dayName(bdate))+'）':''}</span></div>
   <div class="bar" role="img" aria-label="出勤 ${present} 人，例外 ${ex.length} 人">${STATUS.map(t=>cnt[t]?`<i style="--c:var(--${ST[t][1]});width:${cnt[t]/P.length*100}%"></i>`:'').join('')}</div>
   <div class="legend">${STATUS.map(t=>`<span><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]} ${cnt[t]||0}</span>`).join('')}<span>其餘預設出勤</span></div>`;
   if(!ex.length)h+=`<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>`;
@@ -280,7 +302,7 @@ function vForm(){
     h+=ftype==='leave'?`<p class="hint">請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。</p>`:`<p class="hint">直接登記，不需要核准。一起${ST[ftype][0]}的同事可以由一人代表回報，每個人會各自留下一筆紀錄。${ftype==='trip'?'出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。':''}登記後 3 天內可以自己取消。</p>`;
   }else if(ftype==='ot'){
     h+=`<label>加班日期<input type="date" id="f-date" value="${TODAY}" max="${TODAY}"></label><div class="two"><label>開始<input type="time" id="f-s" value="16:30" step="1800"></label><label>結束<input type="time" id="f-e" value="19:00" step="1800"></label></div><div class="checks" style="margin:-8px 0 14px"><label><input type="checkbox" id="f-otm" checked>有用晚餐（扣 30 分鐘）</label></div><p class="hint" id="f-oth" style="font-weight:600"></p>
-    <div id="f-compw"><label>處理方式（假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>`+pick+note('例如：趕出貨');
+    <div id="f-compw"><label>處理方式（休假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>`+pick+note('例如：趕出貨');
     h+=`<p class="hint">晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。</p>`;
   }else{
     h+=`${mealPre?`<div class="hint" style="border:1.5px solid var(--blue)">出差已登記。要一起申請 ${fmt(mealPre.date)}的誤餐費嗎？一起出差的人已經帶入，勾選餐別後送出就好。<div style="margin-top:8px"><button type="button" class="chip" data-act="skipmeal">不用，略過</button></div></div>`:''}<label>日期<input type="date" id="f-date" value="${mealPre?mealPre.date:TODAY}" max="${TODAY}"></label><label>餐別</label><div class="checks" style="margin:-8px 0 14px">${MEALS.map(m=>`<label><input type="checkbox" name="meal" value="${m}" ${m==='午'?'checked':''}>${m}餐</label>`).join('')}</div><label>一起用餐的人（含代墊人）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>`;
@@ -328,13 +350,13 @@ async function submitForm(){
 
 const formLeave=()=>({type:ftype,from:$('#f-from').value,to:$('#f-to').value||$('#f-from').value,st:$('#f-st').value,et:$('#f-et').value});
 function leaveReq(who,sub,x){const b=balances(who).find(y=>y.k===sub);if(!b||b.note)return null;return{b,req:x.from&&x.to>=x.from?leaveHrs(x):0}}
-function updOt(){const el=$('#f-oth');if(!el)return;const w=$('#f-compw'),dd=$('#f-date').value,wk=dd&&isWk(dd);if(w)w.style.display=wk?'':'none';const s=$('#f-s').value,e=$('#f-e').value;if(!s||!e){el.textContent='';return}const c=otCalc(s,e,$('#f-otm').checked);el.textContent=`${s}–${e} 共 ${c.raw} 小時`+(c.eve?`，扣晚餐 0.5 小時`:'')+(c.lunch?`，扣午休 ${c.lunch} 小時`:'')+`，計 ${c.hrs} 小時`+(dd&&!wk?'・平日加班，領加班費':'')}
+function updOt(){const el=$('#f-oth');if(!el)return;const w=$('#f-compw'),dd=$('#f-date').value,wk=dd&&isOff(dd);if(w)w.style.display=wk?'':'none';const s=$('#f-s').value,e=$('#f-e').value;if(!s||!e){el.textContent='';return}const c=otCalc(s,e,$('#f-otm').checked);el.textContent=`${s}–${e} 共 ${c.raw} 小時`+(c.eve?`，扣晚餐 0.5 小時`:'')+(c.lunch?`，扣午休 ${c.lunch} 小時`:'')+`，計 ${c.hrs} 小時`+(dd&&!wk?'・平日加班，領加班費':'')}
 // 時段按鈕：依目前選的時間標出「全天／上午／下午」
 function markPreset(){const st=$('#f-st'),et=$('#f-et');if(!st)return;const one=$('#f-from').value===($('#f-to').value||$('#f-from').value),a=st.value,b=et.value;const k=a==='07:30'&&b==='16:30'?'full':one&&a==='07:30'&&b==='12:00'?'am':one&&a==='13:00'&&b==='16:30'?'pm':'';document.querySelectorAll('[data-act=preset]').forEach(x=>x.classList.toggle('on',x.dataset.v===k))}
 // 代理人：自動帶入上次選的人（記在這支手機上）
 function initAgent(){const s=$('#f-agent');if(!s||s.value)return;const who=$('#f-who')?.value||me().id,a=mem('att-agent-'+who);if(a&&a!==who&&P.some(p=>p.id===a)){s.value=a;const h=$('#f-agh');if(h)h.textContent='已帶入上次的代理人，可以更改'}}
 function updBal(){
-  const lh=$('#f-lh');if(lh){const x=formLeave();lh.textContent=x.from&&x.to>=x.from?`${ftype==='trip'?'出差':'請假'}時數：${fmtH(leaveHrs(x))}（已扣除午休 12:00–13:00${ftype==='trip'?'':' 和週末'}）`:''}
+  const lh=$('#f-lh');if(lh){const x=formLeave();lh.textContent=x.from&&x.to>=x.from?`${ftype==='trip'?'出差':'請假'}時數：${fmtH(leaveHrs(x))}（已扣除午休 12:00–13:00${ftype==='trip'?'':' 和休假日'}）`:''}
   markPreset();
   const el=$('#f-bal');if(!el)return;
   const who=$('#f-who')?.value||me().id,sub=$('#f-sub').value,b=balances(who).find(x=>x.k===sub);

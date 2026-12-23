@@ -147,6 +147,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     role = ME.role;
     S.bver = d.version || "";
     S.quota = d.quota || null;
+    S.cal = d.cal || {};
   }, applyGo2 = function() {
     if (!GO) return;
     if (["leave", "trip", "ot", "meal"].includes(GO)) {
@@ -161,12 +162,33 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     $("#nav").innerHTML = "";
     $("#who").textContent = "";
     $("#view").innerHTML = '<h2>第一次使用</h2><p>請輸入管理者給你的 6 位數綁定碼。完成後，這個 LINE 帳號就會連結到你的名字，之後打開就不用再輸入。</p><form id="bindf" novalidate><label>綁定碼<input id="bcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><p class="err" id="berr"></p><button class="primary">綁定</button></form>';
+  }, vBoardOff2 = function() {
+    const ots = S.recs.filter((x) => x.type === "ot" && x.from === bdate && x.state !== "withdrawn" && x.state !== "rejected");
+    const rows = P.map((p) => {
+      const r = statusOn(p.id, bdate), trip = r && r.type === "trip" ? r : null, ot = ots.find((x) => x.uid === p.id) || null;
+      return { p, trip, ot };
+    });
+    const tr = rows.filter((x) => x.trip), ov2 = rows.filter((x) => x.ot && !x.trip), on = tr.length + ov2.length;
+    const line = (p, meta, r) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(p.name), ' <span class="meta">').concat(DN[p.dept], '</span></div><div class="meta">').concat(esc(meta.filter(Boolean).join("・")), "</div></div>").concat(canCancel(r) ? cancelBtn(r) : "", "</div>");
+    let h = dateBar() + '<div class="hero"><b>'.concat(on, "</b><span>/ ").concat(P.length, ' 人上班</span></div>\n  <div style="text-align:center;margin:-4px 0 6px"><span class="tag" style="--c:var(--mut)">休假日').concat(dayName(bdate) ? "・" + esc(dayName(bdate)) : "", '</span></div>\n  <div class="legend"><span><i class="dot" style="--c:var(--').concat(ST.trip[1], ')"></i>出差 ').concat(tr.length, '</span><span><i class="dot" style="--c:var(--').concat(ST.ot[1], ')"></i>加班 ').concat(ov2.length, "</span><span>其餘休假</span></div>");
+    if (!on) h += '<h3>上班的人</h3><div class="empty">休假日，沒有人出差或加班</div>';
+    if (tr.length) h += '<h3><i class="dot" style="--c:var(--'.concat(ST.trip[1], ')"></i>出差・').concat(tr.length, " 人</h3>") + tr.map(({ p, trip }) => line(p, [ltime(trip) || "全天", trip.note, trip.from !== trip.to ? range(trip.from, trip.to) : ""], trip)).join("");
+    if (ov2.length) h += '<h3><i class="dot" style="--c:var(--'.concat(ST.ot[1], ')"></i>加班・').concat(ov2.length, " 人</h3>") + ov2.map(({ p, ot }) => line(p, ["".concat(ot.start, "–").concat(ot.end), ot.hrs ? fmtH(ot.hrs) : "", ot.note], ot)).join("");
+    h += '<h3>各部門</h3><div class="depts">'.concat(DEPTS.map(([id, name]) => {
+      const ps = rows.filter((x) => x.p.dept === id), n = ps.filter((x) => x.trip || x.ot).length;
+      return '<div class="dept"><h4>'.concat(name, "<small>上班 ").concat(n, " / ").concat(ps.length, '</small></h4><div class="names">').concat(ps.map(({ p, trip, ot }) => {
+        const t = trip ? "trip" : ot ? "ot" : "";
+        return t ? '<span class="nm x" style="--c:var(--'.concat(ST[t][1], ')">').concat(esc(p.name), " · ").concat(ST[t][0], "</span>") : '<span class="nm" style="opacity:.55">'.concat(esc(p.name), "</span>");
+      }).join(""), "</div></div>");
+    }).join(""), "</div>");
+    return h;
   }, vBoard2 = function() {
+    if (isOff(bdate)) return vBoardOff2();
     const rows = P.map((p) => ({ p, r: statusOn(p.id, bdate) })), ex = rows.filter((x) => x.r);
     const cnt = {};
     ex.forEach((x) => cnt[x.r.type] = (cnt[x.r.type] || 0) + 1);
     const present = P.length - ex.length;
-    let h = '<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">'.concat(fmt(bdate), '</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>\n  <div style="text-align:center;margin-top:8px">').concat(bdate === TODAY ? '<span class="tag" style="--c:var(--blue)">今天</span>' : '<button class="chip" data-act="today">回到今天</button>', '</div>\n  <div class="hero"><b>').concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(isWk(bdate) ? "（週末）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(cnt[t] || 0, "</span>")).join(""), "<span>其餘預設出勤</span></div>");
+    let h = dateBar() + '<div class="hero"><b>'.concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(dayName(bdate) ? "（" + esc(dayName(bdate)) + "）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(cnt[t] || 0, "</span>")).join(""), "<span>其餘預設出勤</span></div>");
     if (!ex.length) h += '<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>';
     STATUS.forEach((t) => {
       const list = ex.filter((x) => x.r.type === t);
@@ -195,7 +217,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       h += note({ leave: "例如：家中有事", out: "例如：拜訪客戶，下午回公司", trip: "例如：台中客戶拜訪", remote: "例如：在家處理報表" }[ftype]);
       h += ftype === "leave" ? '<p class="hint">請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。</p>' : '<p class="hint">直接登記，不需要核准。一起'.concat(ST[ftype][0], "的同事可以由一人代表回報，每個人會各自留下一筆紀錄。").concat(ftype === "trip" ? "出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。" : "", "登記後 3 天內可以自己取消。</p>");
     } else if (ftype === "ot") {
-      h += '<label>加班日期<input type="date" id="f-date" value="'.concat(TODAY, '" max="').concat(TODAY, '"></label><div class="two"><label>開始<input type="time" id="f-s" value="16:30" step="1800"></label><label>結束<input type="time" id="f-e" value="19:00" step="1800"></label></div><div class="checks" style="margin:-8px 0 14px"><label><input type="checkbox" id="f-otm" checked>有用晚餐（扣 30 分鐘）</label></div><p class="hint" id="f-oth" style="font-weight:600"></p>\n    <div id="f-compw"><label>處理方式（假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>') + pick + note("例如：趕出貨");
+      h += '<label>加班日期<input type="date" id="f-date" value="'.concat(TODAY, '" max="').concat(TODAY, '"></label><div class="two"><label>開始<input type="time" id="f-s" value="16:30" step="1800"></label><label>結束<input type="time" id="f-e" value="19:00" step="1800"></label></div><div class="checks" style="margin:-8px 0 14px"><label><input type="checkbox" id="f-otm" checked>有用晚餐（扣 30 分鐘）</label></div><p class="hint" id="f-oth" style="font-weight:600"></p>\n    <div id="f-compw"><label>處理方式（休假日加班才可以換調假）</label><div class="checks" style="margin:-8px 0 14px"><label><input type="radio" name="comp" id="f-comp" checked>換調假</label><label><input type="radio" name="comp">領加班費</label></div></div>') + pick + note("例如：趕出貨");
       h += '<p class="hint">晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。</p>';
     } else {
       h += "".concat(mealPre ? '<div class="hint" style="border:1.5px solid var(--blue)">出差已登記。要一起申請 '.concat(fmt(mealPre.date), '的誤餐費嗎？一起出差的人已經帶入，勾選餐別後送出就好。<div style="margin-top:8px"><button type="button" class="chip" data-act="skipmeal">不用，略過</button></div></div>') : "", '<label>日期<input type="date" id="f-date" value="').concat(mealPre ? mealPre.date : TODAY, '" max="').concat(TODAY, '"></label><label>餐別</label><div class="checks" style="margin:-8px 0 14px">').concat(MEALS.map((m) => '<label><input type="checkbox" name="meal" value="'.concat(m, '" ').concat(m === "午" ? "checked" : "", ">").concat(m, "餐</label>")).join(""), '</div><label>一起用餐的人（含代墊人）</label><div id="f-ppl" style="margin:-8px 0 14px"></div>');
@@ -209,7 +231,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   }, updOt2 = function() {
     const el = $("#f-oth");
     if (!el) return;
-    const w = $("#f-compw"), dd = $("#f-date").value, wk = dd && isWk(dd);
+    const w = $("#f-compw"), dd = $("#f-date").value, wk = dd && isOff(dd);
     if (w) w.style.display = wk ? "" : "none";
     const s = $("#f-s").value, e = $("#f-e").value;
     if (!s || !e) {
@@ -239,7 +261,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const lh = $("#f-lh");
     if (lh) {
       const x = formLeave();
-      lh.textContent = x.from && x.to >= x.from ? "".concat(ftype === "trip" ? "出差" : "請假", "時數：").concat(fmtH(leaveHrs(x)), "（已扣除午休 12:00–13:00").concat(ftype === "trip" ? "" : " 和週末", "）") : "";
+      lh.textContent = x.from && x.to >= x.from ? "".concat(ftype === "trip" ? "出差" : "請假", "時數：").concat(fmtH(leaveHrs(x)), "（已扣除午休 12:00–13:00").concat(ftype === "trip" ? "" : " 和休假日", "）") : "";
     }
     markPreset2();
     const el = $("#f-bal");
@@ -356,7 +378,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     updOt2();
     initAgent2();
   };
-  var balances = balances2, load = load2, applyGo = applyGo2, vBind = vBind2, vBoard = vBoard2, vForm = vForm2, leaveReq = leaveReq2, updOt = updOt2, markPreset = markPreset2, initAgent = initAgent2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, vApprove = vApprove2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
+  var balances = balances2, load = load2, applyGo = applyGo2, vBind = vBind2, vBoardOff = vBoardOff2, vBoard = vBoard2, vForm = vForm2, leaveReq = leaveReq2, updOt = updOt2, markPreset = markPreset2, initAgent = initAgent2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, vApprove = vApprove2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pad = (n) => String(n).padStart(2, "0");
@@ -375,6 +397,14 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const g = parse(s).getDay();
     return g === 0 || g === 6;
   };
+  const isOff = (s) => {
+    const c = S.cal && S.cal[s];
+    return c ? c[0] === 1 : isWk(s);
+  };
+  const dayName = (s) => {
+    const c = S.cal && S.cal[s];
+    return c && c[1] ? c[1] : isWk(s) ? "週末" : "";
+  };
   const WD = "日一二三四五六";
   const fmt = (s) => {
     const d = parse(s);
@@ -383,7 +413,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   const range = (a, b) => a === b ? fmt(a) : fmt(a) + " – " + fmt(b);
   const wdays = (a, b) => {
     let n = 0;
-    for (let d = a; d <= b; d = addD(d, 1)) if (!isWk(d)) n++;
+    for (let d = a; d <= b; d = addD(d, 1)) if (!isOff(d)) n++;
     return n;
   };
   const hrs = (s, e) => {
@@ -407,7 +437,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     let n = 0;
     const st = x.st || "07:30", et = x.et || "16:30";
     for (let d = x.from > a ? x.from : a; d <= x.to && d <= b; d = addD(d, 1)) {
-      if (isWk(d) && x.type !== "trip") continue;
+      if (isOff(d) && x.type !== "trip") continue;
       const s = tm(d === x.from ? st : "07:30"), e = tm(d === x.to ? et : "16:30");
       WORK.forEach(([p, q]) => n += ov(s, e, tm(p), tm(q)));
     }
@@ -452,7 +482,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       return null;
     }
   };
-  const VERSION = "2026.12.22", NEED_API = "2026.12.22";
+  const VERSION = "2026.12.23", NEED_API = "2026.12.23";
   const me = () => ME;
   const scope = () => {
     const u = me();
@@ -570,6 +600,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     return '<button class="chip" data-act="lcancel" data-id="'.concat(esc(x.id), '" data-l="').concat(l, '">').concat(l, "</button>");
   };
   const statusOn = (uid, d) => S.recs.find((x) => x.uid === uid && STATUS.includes(x.type) && x.state !== "rejected" && x.from <= d && x.to >= d);
+  const dateBar = () => '<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">'.concat(fmt(bdate), '</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>\n  <div style="text-align:center;margin-top:8px">').concat(bdate === TODAY ? '<span class="tag" style="--c:var(--blue)">今天</span>' : '<button class="chip" data-act="today">回到今天</button>', "</div>");
   async function submitForm() {
     var _a, _b;
     const u = me(), who = ((_a = $("#f-who")) == null ? void 0 : _a.value) || u.id, t = ftype, err = (m) => {
