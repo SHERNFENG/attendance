@@ -258,7 +258,7 @@ function syncLang(d){
   if(d.me.lang==='vi'&&!mine){LANG='vi';mem('att-lang','vi');langBtn();startTr()}
   else if(mine&&!d.me.lang)api('setLang',{lang:mine}).catch(()=>{});
 }
-const VERSION='2026.12.25.2',NEED_API='2026.12.25.2';
+const VERSION='2026.12.25.3',NEED_API='2026.12.25.2';
 const me=()=>ME;
 const scope=()=>{const u=me();return u.admin||u.hr?P:u.mgr?P.filter(p=>p.dept===u.dept):[u]};
 function load(d){
@@ -343,7 +343,7 @@ const canEdit=x=>{if(!x)return false;if(x.type!=='leave')return canCancel(x);con
 const editBtn=x=>canEdit(x)?`<button class="chip" data-act="edit" data-id="${esc(x.id)}">修改</button>`:'';
 const mates=x=>x.grp&&GROUP.includes(x.type)?S.recs.filter(y=>y.grp===x.grp&&y.type===x.type&&canEdit(y)):[x]; // 同一批一起登記的
 const btns=x=>{const h=editBtn(x)+(x.state==='pending'&&(x.uid===me().id||x.by===me().id)?`<button class="chip" data-act="withdraw" data-id="${esc(x.id)}">撤回</button>`:'')+(canCancel(x)?cancelBtn(x):'')+leaveBtn(x);return h?`<div class="btns">${h}</div>`:''};
-const statusOn=(uid,d)=>S.recs.find(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
+const statusAll=(uid,d)=>S.recs.filter(x=>x.uid===uid&&STATUS.includes(x.type)&&x.state!=='rejected'&&x.from<=d&&x.to>=d);
 
 // 日期列（看板共用）
 const dateBar=()=>`<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">${fmt(bdate)}</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>
@@ -352,7 +352,7 @@ const dateBar=()=>`<div class="datebar"><button class="ib" data-act="day" data-v
 // 休假日：預設大家休假，只列出這天有出差或加班的人
 function vBoardOff(){
   const ots=S.recs.filter(x=>x.type==='ot'&&x.from===bdate&&x.state!=='withdrawn'&&x.state!=='rejected');
-  const rows=P.map(p=>{const r=statusOn(p.id,bdate),trip=r&&r.type==='trip'?r:null,ot=ots.find(x=>x.uid===p.id)||null;return {p,trip,ot}});
+  const rows=P.map(p=>{const trip=statusAll(p.id,bdate).find(x=>x.type==='trip')||null,ot=ots.find(x=>x.uid===p.id)||null;return {p,trip,ot}});
   const tr=rows.filter(x=>x.trip),ov=rows.filter(x=>x.ot&&!x.trip),on=tr.length+ov.length;
   const line=(p,meta,r)=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc(meta.filter(Boolean).join('・'))}</div></div>${r?btns(r):''}</div>`;
   let h=dateBar()+`<div class="hero"><b>${on}</b><span>/ ${P.length} 人上班</span></div>
@@ -367,18 +367,18 @@ function vBoardOff(){
 
 function vBoard(){
   if(isOff(bdate))return vBoardOff();
-  const rows=P.map(p=>({p,r:statusOn(p.id,bdate)})),ex=rows.filter(x=>x.r);
+  const rows=P.map(p=>{const rs=statusAll(p.id,bdate);return{p,rs,r:rs[0]}}),ex=rows.filter(x=>x.r),of=t=>ex.filter(x=>x.rs.some(r=>r.type===t)).length;
   const cnt={};ex.forEach(x=>cnt[x.r.type]=(cnt[x.r.type]||0)+1);
   const present=P.length-ex.length;
   let h=dateBar()+`<div class="hero"><b>${present}</b><span>/ ${P.length} 人出勤${dayName(bdate)?'（'+esc(dayName(bdate))+'）':''}</span></div>
   <div class="bar" role="img" aria-label="出勤 ${present} 人，例外 ${ex.length} 人">${STATUS.map(t=>cnt[t]?`<i style="--c:var(--${ST[t][1]});width:${cnt[t]/P.length*100}%"></i>`:'').join('')}</div>
-  <div class="legend">${STATUS.map(t=>`<span><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]} ${cnt[t]||0}</span>`).join('')}<span>其餘預設出勤</span></div>`;
+  <div class="legend">${STATUS.map(t=>`<span><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]} ${of(t)}</span>`).join('')}<span>其餘預設出勤</span></div>`;
   if(!ex.length)h+=`<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>`;
   STATUS.forEach(t=>{
-    const list=ex.filter(x=>x.r.type===t);if(!list.length)return;
-    h+=`<h3><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]}・${list.length} 人</h3>`+list.map(({p,r})=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc([t==='leave'&&canSee(r)?r.sub:'',t==='leave'||t==='trip'?(ltime(r)||'全天'):'',t==='leave'&&r.agent?'代理：'+per(r.agent).name:'',t!=='leave'||canSee(r)?r.note:'',r.from!==r.to?range(r.from,r.to):''].filter(Boolean).join('・'))}</div></div>${r.state==='pending'?stateTag(r):''}${btns(r)}</div>`).join('');
+    const list=ex.flatMap(({p,rs})=>rs.filter(r=>r.type===t).map(r=>({p,r})));if(!list.length)return;
+    h+=`<h3><i class="dot" style="--c:var(--${ST[t][1]})"></i>${ST[t][0]}・${of(t)} 人</h3>`+list.map(({p,r})=>`<div class="row"><div class="grow"><div class="who">${esc(p.name)} <span class="meta">${DN[p.dept]}</span></div><div class="meta">${esc([t==='leave'&&canSee(r)?r.sub:'',t==='leave'||t==='trip'?(ltime(r)||'全天'):'',t==='leave'&&r.agent?'代理：'+per(r.agent).name:'',t!=='leave'||canSee(r)?r.note:'',r.from!==r.to?range(r.from,r.to):''].filter(Boolean).join('・'))}</div></div>${r.state==='pending'?stateTag(r):''}${btns(r)}</div>`).join('');
   });
-  h+=`<h3>各部門</h3><div class="depts">${DEPTS.map(([id,name])=>{const ps=rows.filter(x=>x.p.dept===id),off=ps.filter(x=>x.r).length;return `<div class="dept"><h4>${name}<small>出勤 ${ps.length-off} / ${ps.length}</small></h4><div class="names">${ps.map(({p,r})=>`<span class="nm ${r?'x':''}" ${r?`style="--c:var(--${ST[r.type][1]})" title="${ST[r.type][0]}"`:''}>${esc(p.name)}${r?' · '+ST[r.type][0]:''}</span>`).join('')}</div></div>`}).join('')}</div>`;
+  h+=`<h3>各部門</h3><div class="depts">${DEPTS.map(([id,name])=>{const ps=rows.filter(x=>x.p.dept===id),off=ps.filter(x=>x.r).length;return `<div class="dept"><h4>${name}<small>出勤 ${ps.length-off} / ${ps.length}</small></h4><div class="names">${ps.map(({p,r,rs})=>{const n=[...new Set(rs.map(x=>ST[x.type][0]))].join('＋');return `<span class="nm ${r?'x':''}" ${r?`style="--c:var(--${ST[r.type][1]})" title="${n}"`:''}>${esc(p.name)}${r?' · '+n:''}</span>`}).join('')}</div></div>`}).join('')}</div>`;
   return h;
 }
 
@@ -504,7 +504,7 @@ function updPpl(){
   const el=$('#f-ppl');if(!el)return;
   const sel=curPpl(),d=($('#f-date')||$('#f-from')).value;
   const ok=p=>ftype!=='meal'||onTrip(p.id,d);
-  const sug=ftype==='meal'?P.filter(p=>!sel.includes(p.id)&&statusOn(p.id,d)?.type==='trip'):[];
+  const sug=ftype==='meal'?P.filter(p=>!sel.includes(p.id)&&onTrip(p.id,d)):[];
   el.innerHTML=`<div class="names">${sel.map(id=>`<button type="button" class="nm x" style="--c:var(--blue)" data-act="prm" data-v="${id}" aria-label="移除 ${esc(per(id).name)}">${esc(per(id).name)} ✕</button>`).join('')}</div>
   ${sug.length?`<p style="font-size:13px;color:var(--mut);margin:10px 0 4px">當天出差的同事</p><div class="names">${sug.map(p=>`<button type="button" class="chip" data-act="padd" data-v="${p.id}">＋ ${esc(p.name)}</button>`).join('')}</div>`:''}
   <select id="f-add" style="margin-top:10px"><option value="">＋ 加入其他同事</option>${DEPTS.map(([id,n])=>`<optgroup label="${n}">${P.filter(p=>p.dept===id&&!sel.includes(p.id)&&ok(p)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select>

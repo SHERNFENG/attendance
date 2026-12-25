@@ -270,7 +270,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   }, vBoardOff2 = function() {
     const ots = S.recs.filter((x) => x.type === "ot" && x.from === bdate && x.state !== "withdrawn" && x.state !== "rejected");
     const rows = P.map((p) => {
-      const r = statusOn(p.id, bdate), trip = r && r.type === "trip" ? r : null, ot = ots.find((x) => x.uid === p.id) || null;
+      const trip = statusAll(p.id, bdate).find((x) => x.type === "trip") || null, ot = ots.find((x) => x.uid === p.id) || null;
       return { p, trip, ot };
     });
     const tr3 = rows.filter((x) => x.trip), ov2 = rows.filter((x) => x.ot && !x.trip), on = tr3.length + ov2.length;
@@ -289,20 +289,26 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     return h;
   }, vBoard2 = function() {
     if (isOff(bdate)) return vBoardOff2();
-    const rows = P.map((p) => ({ p, r: statusOn(p.id, bdate) })), ex = rows.filter((x) => x.r);
+    const rows = P.map((p) => {
+      const rs = statusAll(p.id, bdate);
+      return { p, rs, r: rs[0] };
+    }), ex = rows.filter((x) => x.r), of = (t) => ex.filter((x) => x.rs.some((r) => r.type === t)).length;
     const cnt = {};
     ex.forEach((x) => cnt[x.r.type] = (cnt[x.r.type] || 0) + 1);
     const present = P.length - ex.length;
-    let h = dateBar() + '<div class="hero"><b>'.concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(dayName(bdate) ? "（" + esc(dayName(bdate)) + "）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(cnt[t] || 0, "</span>")).join(""), "<span>其餘預設出勤</span></div>");
+    let h = dateBar() + '<div class="hero"><b>'.concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(dayName(bdate) ? "（" + esc(dayName(bdate)) + "）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(of(t), "</span>")).join(""), "<span>其餘預設出勤</span></div>");
     if (!ex.length) h += '<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>';
     STATUS.forEach((t) => {
-      const list = ex.filter((x) => x.r.type === t);
+      const list = ex.flatMap(({ p, rs }) => rs.filter((r) => r.type === t).map((r) => ({ p, r })));
       if (!list.length) return;
-      h += '<h3><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], "・").concat(list.length, " 人</h3>") + list.map(({ p, r }) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(p.name), ' <span class="meta">').concat(DN[p.dept], '</span></div><div class="meta">').concat(esc([t === "leave" && canSee(r) ? r.sub : "", t === "leave" || t === "trip" ? ltime(r) || "全天" : "", t === "leave" && r.agent ? "代理：" + per(r.agent).name : "", t !== "leave" || canSee(r) ? r.note : "", r.from !== r.to ? range(r.from, r.to) : ""].filter(Boolean).join("・")), "</div></div>").concat(r.state === "pending" ? stateTag(r) : "").concat(btns(r), "</div>")).join("");
+      h += '<h3><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], "・").concat(of(t), " 人</h3>") + list.map(({ p, r }) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(p.name), ' <span class="meta">').concat(DN[p.dept], '</span></div><div class="meta">').concat(esc([t === "leave" && canSee(r) ? r.sub : "", t === "leave" || t === "trip" ? ltime(r) || "全天" : "", t === "leave" && r.agent ? "代理：" + per(r.agent).name : "", t !== "leave" || canSee(r) ? r.note : "", r.from !== r.to ? range(r.from, r.to) : ""].filter(Boolean).join("・")), "</div></div>").concat(r.state === "pending" ? stateTag(r) : "").concat(btns(r), "</div>")).join("");
     });
     h += '<h3>各部門</h3><div class="depts">'.concat(DEPTS.map(([id, name]) => {
       const ps = rows.filter((x) => x.p.dept === id), off = ps.filter((x) => x.r).length;
-      return '<div class="dept"><h4>'.concat(name, "<small>出勤 ").concat(ps.length - off, " / ").concat(ps.length, '</small></h4><div class="names">').concat(ps.map(({ p, r }) => '<span class="nm '.concat(r ? "x" : "", '" ').concat(r ? 'style="--c:var(--'.concat(ST[r.type][1], ')" title="').concat(ST[r.type][0], '"') : "", ">").concat(esc(p.name)).concat(r ? " · " + ST[r.type][0] : "", "</span>")).join(""), "</div></div>");
+      return '<div class="dept"><h4>'.concat(name, "<small>出勤 ").concat(ps.length - off, " / ").concat(ps.length, '</small></h4><div class="names">').concat(ps.map(({ p, r, rs }) => {
+        const n = [...new Set(rs.map((x) => ST[x.type][0]))].join("＋");
+        return '<span class="nm '.concat(r ? "x" : "", '" ').concat(r ? 'style="--c:var(--'.concat(ST[r.type][1], ')" title="').concat(n, '"') : "", ">").concat(esc(p.name)).concat(r ? " · " + n : "", "</span>");
+      }).join(""), "</div></div>");
     }).join(""), "</div>");
     return h;
   }, vForm2 = function() {
@@ -433,10 +439,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     if (!el) return;
     const sel = curPpl2(), d = ($("#f-date") || $("#f-from")).value;
     const ok = (p) => ftype !== "meal" || onTrip(p.id, d);
-    const sug = ftype === "meal" ? P.filter((p) => {
-      var _a;
-      return !sel.includes(p.id) && ((_a = statusOn(p.id, d)) == null ? void 0 : _a.type) === "trip";
-    }) : [];
+    const sug = ftype === "meal" ? P.filter((p) => !sel.includes(p.id) && onTrip(p.id, d)) : [];
     el.innerHTML = '<div class="names">'.concat(sel.map((id) => '<button type="button" class="nm x" style="--c:var(--blue)" data-act="prm" data-v="'.concat(id, '" aria-label="移除 ').concat(esc(per(id).name), '">').concat(esc(per(id).name), " ✕</button>")).join(""), "</div>\n  ").concat(sug.length ? '<p style="font-size:13px;color:var(--mut);margin:10px 0 4px">當天出差的同事</p><div class="names">'.concat(sug.map((p) => '<button type="button" class="chip" data-act="padd" data-v="'.concat(p.id, '">＋ ').concat(esc(p.name), "</button>")).join(""), "</div>") : "", '\n  <select id="f-add" style="margin-top:10px"><option value="">＋ 加入其他同事</option>').concat(DEPTS.map(([id, n]) => '<optgroup label="'.concat(n, '">').concat(P.filter((p) => p.dept === id && !sel.includes(p.id) && ok(p)).map((p) => '<option value="'.concat(p.id, '">').concat(esc(p.name), "</option>")).join(""), "</optgroup>")).join(""), '</select>\n  <p style="font-size:14px;margin:8px 0 0">共 <b>').concat(sel.length, "</b> 人").concat((() => {
       const n = document.querySelectorAll("[name=meal]:checked").length;
       return n ? "・".concat(n, " 餐別，合計 <b>").concat(sel.length * n, "</b> 餐") : "";
@@ -673,7 +676,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       b.textContent = LANG === "vi" ? "中文" : "Tiếng Việt";
     }
   };
-  const VERSION = "2026.12.25.2", NEED_API = "2026.12.25.2";
+  const VERSION = "2026.12.25.3", NEED_API = "2026.12.25.2";
   const me = () => ME;
   const scope = () => {
     const u = me();
@@ -807,7 +810,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const h = editBtn(x) + (x.state === "pending" && (x.uid === me().id || x.by === me().id) ? '<button class="chip" data-act="withdraw" data-id="'.concat(esc(x.id), '">撤回</button>') : "") + (canCancel(x) ? cancelBtn(x) : "") + leaveBtn(x);
     return h ? '<div class="btns">'.concat(h, "</div>") : "";
   };
-  const statusOn = (uid, d) => S.recs.find((x) => x.uid === uid && STATUS.includes(x.type) && x.state !== "rejected" && x.from <= d && x.to >= d);
+  const statusAll = (uid, d) => S.recs.filter((x) => x.uid === uid && STATUS.includes(x.type) && x.state !== "rejected" && x.from <= d && x.to >= d);
   const dateBar = () => '<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">'.concat(fmt(bdate), '</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>\n  <div style="text-align:center;margin-top:8px">').concat(bdate === TODAY ? '<span class="tag" style="--c:var(--blue)">今天</span>' : '<button class="chip" data-act="today">回到今天</button>', "</div>");
   async function submitForm() {
     var _a, _b;
