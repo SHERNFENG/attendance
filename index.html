@@ -76,6 +76,10 @@ main h3{font-size:17px;font-weight:700;margin:22px 0 8px;display:flex;align-item
 <style>
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
 .seg button{min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-weight:700}
+.seg.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.seg.five button{padding:0 2px;font-size:15px}
+.lb{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 6px}
+.step{display:flex;gap:6px;align-items:center;margin:0 0 14px}.step .ib{flex:none}.step input::-webkit-inner-spin-button,.step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+form .step input[type=number]:not([type=radio]){flex:1;width:auto;min-width:0;margin:0;padding:8px 2px;text-align:center;font-weight:800;font-size:20px;-moz-appearance:textfield;appearance:textfield}.step input:disabled{opacity:.5}
 .seg button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .presets{display:flex;gap:8px;margin:-8px 0 14px}.presets .chip{flex:1;min-height:44px;font-weight:700;font-size:15px}.presets .chip.on{border:2px solid var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)}
 form label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:0 0 14px}
@@ -176,8 +180,8 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     if (p.hire && !sp.got && !sp.next) sp.soon = halfYear(p.hire);
     return [sp, q("調假", comp, true), q("事假", 14 * 8), q("病假", 30 * 8), { k: "其他", note: "依實際需要，請在備註寫原因" }];
   }, protRe2 = function() {
-    const list = [...P, ...ADM].flatMap((x) => [x.name, x.dept]).concat(S.recs.map((r) => r.note), Object.values(S.cal || {}).map((c) => c && !VI[c[1]] ? c[1] : ""));
-    const k = list.length + "|" + S.recs.length;
+    const list = [...P, ...ADM].flatMap((x) => [x.name, x.dept]).concat(S.recs.map((r) => r.note), S.vend.flatMap((x) => [x.vendor, x.note, ...x.names]), Object.values(S.cal || {}).map((c) => c && !VI[c[1]] ? c[1] : ""));
+    const k = list.length + "|" + S.recs.length + "|" + S.vend.length;
     if (k === PROTK) return PROT;
     PROTK = k;
     const u = [...new Set(list.filter((x) => typeof x === "string" && x.trim().length >= 2 && !VIKEYS.some((k2) => k2.includes(x.trim()))))].sort((a, b) => b.length - a.length);
@@ -195,7 +199,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       keep.push(m);
       return "" + (keep.length - 1) + "";
     });
-    s = s.replace(/(\d{4}) 年 (\d{1,2}) 月月報/g, "Báo cáo tháng $2/$1").replace(/(\d{4}) 年假別餘額/g, "Số dư ngày nghỉ năm $1").replace(/（(\d{4}) 年額度）/g, " (hạn mức năm $1)").replace(/（(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2}) (起|前)的額度）/g, (m, y, a, d, k) => " (hạn mức ".concat(k === "起" ? "từ" : "trước", " ngày ").concat(d, " tháng ").concat(a).concat(y ? " năm " + y : "", ")")).replace(/(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2}) (再給|滿半年後給) /g, (m, y, a, d, k) => "Ngày ".concat(d, " tháng ").concat(a).concat(y ? " năm " + y : "", " ").concat(k === "再給" ? "cấp thêm" : "đủ nửa năm, cấp", " ")).replace(/(你|\uE000\d+\uE001)的(特休|事假|病假|調假)剩 /g, (m, w, k) => VI[k] + (w === "你" ? "" : " (" + w + ")") + ": còn ").replace(/(\d{4})\s*年\s*(\d{1,2})\s*月/g, "tháng $2/$1").replace(/(^|\D)(\d{1,2})\s*月/g, "$1tháng $2").replace(/（([日一二三四五六])）/g, (m, d) => "(" + VIWK[d] + ")").replace(/週([日一二三四五六])/g, (m, d) => VIWK[d]).replace(/^(\s*)人(?=・)/, "$1người").replace(/(\uE000\d+\uE001) ?核准/g, "$1 duyệt").replace(VIRE, (m) => VI[m]).replace(/(\d+(?:\.\d+)?)\s*天/g, "$1 ngày").replace(/(\d+(?:\.\d+)?)\s*小時/g, "$1 giờ").replace(/(\d+)\s*人/g, "$1 người").replace(/(\d+)\s*筆/g, "$1 mục").replace(/(\d+)\s*餐/g, "$1 bữa").replace(/(\d+)\s*則/g, "$1 tin").replace(/(\d+)\s*年/g, "$1 năm").replace(/(\d+)\s*分鐘/g, "$1 phút");
+    s = s.replace(/(\d{4}) 年 (\d{1,2}) 月月報/g, "Báo cáo tháng $2/$1").replace(/(\d{4}) 年假別餘額/g, "Số dư ngày nghỉ năm $1").replace(/（(\d{4}) 年額度）/g, " (hạn mức năm $1)").replace(/假日也會來（這段期間有 (\d+) 天休假日）/g, "Ngày nghỉ cũng đến (khoảng này có $1 ngày nghỉ)").replace(/這天起的 (\d+) 天一起改（到 (.+)）$/, "Sửa luôn $1 ngày từ ngày này (đến $2)").replace(/便當系統會(每天)?自動加上 (\d+) 份午餐/g, (m, a, n) => "Hệ thống cơm hộp tự động thêm ".concat(n, " suất cơm trưa").concat(a ? " mỗi ngày" : "")).replace(/今天的午餐已截止，從 (.+?)開始訂/g, "Cơm trưa hôm nay đã chốt, bắt đầu đặt từ $1").replace(/([人天])共 (\d)/g, "$1, tổng $2").replace(/(\uE000\d+\uE001)登記/g, "$1 đăng ký").replace(/姓名有 (\d+) 個，人數只有 (\d+) 人，請確認/g, "Có $1 tên nhưng chỉ có $2 người, vui lòng kiểm tra").replace(/包含 (\d+) 筆還沒到的日期。/g, "Gồm $1 mục của ngày chưa đến.").replace(/（(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2}) (起|前)的額度）/g, (m, y, a, d, k) => " (hạn mức ".concat(k === "起" ? "từ" : "trước", " ngày ").concat(d, " tháng ").concat(a).concat(y ? " năm " + y : "", ")")).replace(/(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2}) (再給|滿半年後給) /g, (m, y, a, d, k) => "Ngày ".concat(d, " tháng ").concat(a).concat(y ? " năm " + y : "", " ").concat(k === "再給" ? "cấp thêm" : "đủ nửa năm, cấp", " ")).replace(/(你|\uE000\d+\uE001)的(特休|事假|病假|調假)剩 /g, (m, w, k) => VI[k] + (w === "你" ? "" : " (" + w + ")") + ": còn ").replace(/(\d{4})\s*年\s*(\d{1,2})\s*月/g, "tháng $2/$1").replace(/(^|\D)(\d{1,2})\s*月/g, "$1tháng $2").replace(/（([日一二三四五六])）/g, (m, d) => "(" + VIWK[d] + ")").replace(/週([日一二三四五六])/g, (m, d) => VIWK[d]).replace(/^(\s*)人(?=・)/, "$1người").replace(/(\uE000\d+\uE001) ?核准/g, "$1 duyệt").replace(VIRE, (m) => VI[m]).replace(/(\d+(?:\.\d+)?)\s*天/g, "$1 ngày").replace(/(\d+(?:\.\d+)?)\s*小時/g, "$1 giờ").replace(/(\d+)\s*人/g, "$1 người").replace(/(\d+)\s*筆/g, "$1 mục").replace(/(\d+)\s*餐/g, "$1 bữa").replace(/(\d+)\s*則/g, "$1 tin").replace(/(\d+)\s*家/g, "$1 nhà thầu").replace(/(\d+)\s*份/g, "$1 suất").replace(/(\d+)\s*年/g, "$1 năm").replace(/(\d+)\s*分鐘/g, "$1 phút");
     s = s.replace(/（/g, " (").replace(/）/g, ")").replace(/：/g, ": ").replace(/，/g, ", ").replace(/；/g, "; ").replace(/、/g, ", ").replace(/。/g, ". ").replace(/ {2,}/g, " ");
     return s.replace(/\uE000(\d+)\uE001/g, (m, i) => keep[+i]);
   }, trNode2 = function(root) {
@@ -263,9 +267,11 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     S.bver = d.version || "";
     S.quota = d.quota || null;
     S.cal = d.cal || {};
+    S.vend = (d.vend || []).map(vIn);
+    S.lunchCut = d.lunchCut || "";
   }, applyGo2 = function() {
     if (!GO) return;
-    if (["leave", "trip", "ot", "meal"].includes(GO)) {
+    if (["leave", "trip", "ot", "meal"].includes(GO) || GO === "vend" && role !== "emp") {
       view = "form";
       ftype = GO;
       fppl = null;
@@ -291,10 +297,11 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     });
     const tr3 = rows.filter((x) => x.trip), ov2 = rows.filter((x) => x.ot && !x.trip), on = tr3.length + ov2.length;
     const line = (p, meta, r) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(p.name), ' <span class="meta">').concat(DN[p.dept], '</span></div><div class="meta">').concat(esc(meta.filter(Boolean).join("・")), "</div></div>").concat(r ? btns(r) : "", "</div>");
-    let h = dateBar() + '<div class="hero"><b>'.concat(on, "</b><span>/ ").concat(P.length, ' 人上班</span></div>\n  <div style="text-align:center;margin:-4px 0 6px"><span class="tag" style="--c:var(--mut)">休假日').concat(dayName(bdate) ? "・" + esc(dayName(bdate)) : "", '</span></div>\n  <div class="legend"><span><i class="dot" style="--c:var(--').concat(ST.trip[1], ')"></i>出差 ').concat(tr3.length, '</span><span><i class="dot" style="--c:var(--').concat(ST.ot[1], ')"></i>加班 ').concat(ov2.length, "</span><span>其餘休假</span></div>");
+    let h = dateBar() + '<div class="hero"><b>'.concat(on, "</b><span>/ ").concat(P.length, ' 人上班</span></div>\n  <div style="text-align:center;margin:-4px 0 6px"><span class="tag" style="--c:var(--mut)">休假日').concat(dayName(bdate) ? "・" + esc(dayName(bdate)) : "", '</span></div>\n  <div class="legend"><span><i class="dot" style="--c:var(--').concat(ST.trip[1], ')"></i>出差 ').concat(tr3.length, '</span><span><i class="dot" style="--c:var(--').concat(ST.ot[1], ')"></i>加班 ').concat(ov2.length, "</span><span>其餘休假</span>").concat(vendLeg(bdate), "</div>");
     if (!on) h += '<h3>上班的人</h3><div class="empty">休假日，沒有人出差或加班</div>';
     if (tr3.length) h += '<h3><i class="dot" style="--c:var(--'.concat(ST.trip[1], ')"></i>出差・').concat(tr3.length, " 人</h3>") + tr3.map(({ p, trip }) => line(p, [ltime(trip) || "全天", trip.note, trip.from !== trip.to ? range(trip.from, trip.to) : ""], trip)).join("");
     if (ov2.length) h += '<h3><i class="dot" style="--c:var(--'.concat(ST.ot[1], ')"></i>加班・').concat(ov2.length, " 人</h3>") + ov2.map(({ p, ot }) => line(p, ["".concat(ot.start, "–").concat(ot.end), ot.hrs ? fmtH(ot.hrs) : "", ot.note], ot)).join("");
+    h += vendSec2(bdate);
     h += '<h3>各部門</h3><div class="depts">'.concat(DEPTS.map(([id, name]) => {
       const ps = rows.filter((x) => x.p.dept === id), n = ps.filter((x) => x.trip || x.ot).length;
       return '<div class="dept"><h4>'.concat(name, "<small>上班 ").concat(n, " / ").concat(ps.length, '</small></h4><div class="names">').concat(ps.map(({ p, trip, ot }) => {
@@ -312,13 +319,14 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const cnt = {};
     ex.forEach((x) => cnt[x.r.type] = (cnt[x.r.type] || 0) + 1);
     const present = P.length - ex.length;
-    let h = dateBar() + '<div class="hero"><b>'.concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(dayName(bdate) ? "（" + esc(dayName(bdate)) + "）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(of(t), "</span>")).join(""), "<span>其餘預設出勤</span></div>");
+    let h = dateBar() + '<div class="hero"><b>'.concat(present, "</b><span>/ ").concat(P.length, " 人出勤").concat(dayName(bdate) ? "（" + esc(dayName(bdate)) + "）" : "", '</span></div>\n  <div class="bar" role="img" aria-label="出勤 ').concat(present, " 人，例外 ").concat(ex.length, ' 人">').concat(STATUS.map((t) => cnt[t] ? '<i style="--c:var(--'.concat(ST[t][1], ");width:").concat(cnt[t] / P.length * 100, '%"></i>') : "").join(""), '</div>\n  <div class="legend">').concat(STATUS.map((t) => '<span><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], " ").concat(of(t), "</span>")).join(""), "<span>其餘預設出勤</span>").concat(vendLeg(bdate), "</div>");
     if (!ex.length) h += '<h3>今日例外</h3><div class="empty">全員出勤，沒有人回報狀態</div>';
     STATUS.forEach((t) => {
       const list = ex.flatMap(({ p, rs }) => rs.filter((r) => r.type === t).map((r) => ({ p, r })));
       if (!list.length) return;
       h += '<h3><i class="dot" style="--c:var(--'.concat(ST[t][1], ')"></i>').concat(ST[t][0], "・").concat(of(t), " 人</h3>") + list.map(({ p, r }) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(p.name), ' <span class="meta">').concat(DN[p.dept], '</span></div><div class="meta">').concat(esc([t === "leave" && canSee(r) ? r.sub : "", t === "leave" || t === "trip" ? ltime(r) || "全天" : "", t === "leave" && r.agent ? "代理：" + per(r.agent).name : "", t !== "leave" || canSee(r) ? r.note : "", r.from !== r.to ? range(r.from, r.to) : ""].filter(Boolean).join("・")), "</div></div>").concat(r.state === "pending" ? stateTag(r) : "").concat(btns(r), "</div>")).join("");
     });
+    h += vendSec2(bdate);
     h += '<h3>各部門</h3><div class="depts">'.concat(DEPTS.map(([id, name]) => {
       const ps = rows.filter((x) => x.p.dept === id), off = ps.filter((x) => x.r).length;
       return '<div class="dept"><h4>'.concat(name, "<small>出勤 ").concat(ps.length - off, " / ").concat(ps.length, '</small></h4><div class="names">').concat(ps.map(({ p, r, rs }) => {
@@ -328,9 +336,10 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     }).join(""), "</div>");
     return h;
   }, vForm2 = function() {
-    const u = me(), types = ["leave", "trip", "ot", "meal"], x = edRec();
+    const u = me(), x = edRec();
+    if (ftype === "vend") return vVend2(x);
     const lock = x && x.type === "leave" && x.state === "approved", same = x ? mates(x) : [];
-    let h = x ? '<h2>修改紀錄</h2><div class="card"><div style="font-weight:800;font-size:17px">'.concat(tag(x.type), " ").concat(esc(per(x.uid).name), '</div><div style="color:var(--mut);font-size:14px;margin-top:4px">').concat(range(x.from, x.to), "・").concat(esc(detail(x))).concat(x.note ? "・" + esc(x.note) : "", '</div></div><form id="f" novalidate>').concat(same.length > 1 ? '<div class="checks" style="margin:0 0 14px"><label><input type="checkbox" id="f-all" checked><span>同一批登記的 '.concat(same.length, ' 人一起改<br><small style="color:var(--mut)">').concat(same.map((y) => esc(per(y.uid).name)).join("、"), "</small></span></label></div>") : "") : '<h2>回報</h2><div class="seg">'.concat(types.map((t) => '<button type="button" data-act="ftype" data-v="'.concat(t, '" class="').concat(t === ftype ? "on" : "", '" style="--c:var(--').concat(ST[t][1] === "mut" ? "amber" : ST[t][1] === "ink" ? "ink" : ST[t][1], ')">').concat(ST[t][0], "</button>")).join(""), '</div><form id="f" novalidate>');
+    let h = x ? '<h2>修改紀錄</h2><div class="card"><div style="font-weight:800;font-size:17px">'.concat(tag(x.type), " ").concat(esc(per(x.uid).name), '</div><div style="color:var(--mut);font-size:14px;margin-top:4px">').concat(range(x.from, x.to), "・").concat(esc(detail(x))).concat(x.note ? "・" + esc(x.note) : "", '</div></div><form id="f" novalidate>').concat(same.length > 1 ? '<div class="checks" style="margin:0 0 14px"><label><input type="checkbox" id="f-all" checked><span>同一批登記的 '.concat(same.length, ' 人一起改<br><small style="color:var(--mut)">').concat(same.map((y) => esc(per(y.uid).name)).join("、"), "</small></span></label></div>") : "") : "<h2>回報</h2>".concat(segBar(), '<form id="f" novalidate>');
     if (!x && role !== "emp" && (ftype === "leave" || ftype === "meal")) {
       const opts = (u.admin ? P : scope()).map((p) => '<option value="'.concat(p.id, '" ').concat(p.id === u.id ? "selected" : "", ">").concat(esc(p.name), "・").concat(DN[p.dept]).concat(p.id === u.id ? "（自己）" : "", "</option>")).join("");
       h += "<label>".concat(ftype === "meal" ? "代墊人" : "幫誰登記", '<select id="f-who">').concat(opts, "</select></label>");
@@ -386,6 +395,84 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     view = e.back;
     render2();
     scrollTo(0, e.y);
+  }, vendSec2 = function(d) {
+    const l = S.vend.filter((x) => x.date === d).sort((a, b) => a.vendor.localeCompare(b.vendor) || a.st.localeCompare(b.st));
+    return '<h3><i class="dot" style="--c:var(--green)"></i>外包人員'.concat(l.length ? "・".concat(vSize(l), " 家 ").concat(vHeads(l), " 人") : "", '<button class="chip" data-act="vadd" style="margin-left:auto;font-weight:600">＋ 登記外包</button></h3>').concat(l.length ? l.map((x) => vendRow(x)).join("") : '<p style="font-size:14px;color:var(--mut);margin:0">這天沒有登記外包人員</p>');
+  }, vVend2 = function(x) {
+    const u = me(), hr = role === "admin" || role === "hr", names = [...vLast().keys()], n = x ? x.n : 1, later = x ? vLater(x).length : 1;
+    if (!x) vEat = false;
+    const day = vAt || TODAY, time = (id, v) => '<select id="'.concat(id, '">').concat((VT.includes(v) ? VT : [...VT, v].sort()).map((t) => "<option ".concat(t === v ? "selected" : "", ">").concat(t, "</option>")).join(""), "</select>");
+    let h = x ? '<h2>修改外包人員</h2><div class="card"><div style="font-weight:800;font-size:17px">'.concat(tag("vend"), " ").concat(esc(x.vendor), "・").concat(x.n, ' 人</div><div style="color:var(--mut);font-size:14px;margin-top:4px">').concat(fmt(x.date), "・").concat(x.st, "–").concat(x.et, "</div></div>") : "<h2>回報</h2>".concat(segBar());
+    h += '<form id="f" novalidate>';
+    if (later > 1) h += '<div class="checks" style="margin:0 0 14px"><label><input type="checkbox" id="v-later"><span>這天起的 '.concat(later, " 天一起改（到 ").concat(fmt(vLater(x)[later - 1].date), "）</span></label></div>");
+    h += names.length ? '<label>廠商<select id="v-sel">'.concat(x ? "" : '<option value="">請選擇廠商</option>').concat(names.map((v) => '<option value="'.concat(esc(v), '" ').concat(x && x.vendor === v ? "selected" : "", ">").concat(esc(v), "</option>")).join(""), '<option value="+">＋ 新廠商</option></select></label>') : "";
+    h += '<label id="v-newl">廠商名稱<input id="v-new" maxlength="30" placeholder="例如：圓隆" autocomplete="off"></label>';
+    if (!x && hr) h += '<label>哪個部門的工作<select id="v-dept">'.concat(DEPTS.map(([id, nm]) => '<option value="'.concat(esc(id), '" ').concat(id === vDept() ? "selected" : "", ">").concat(esc(nm), "</option>")).join(""), "</select></label>");
+    if (!x) h += '<div class="two"><label>開始日<input type="date" id="v-from" value="'.concat(day, '"></label><label>結束日<input type="date" id="v-to" value="').concat(day, '"></label></div><div class="checks" id="v-offw" style="display:none;margin:-4px 0 14px"><label><input type="checkbox" id="v-off"><span id="v-offn"></span></label></div>');
+    h += '<div class="two"><div>'.concat(vStep("v-n", n, "人數", 99), '</div><div></div></div>\n  <label>姓名（可以不填）<input id="v-names" value="').concat(x ? esc(x.names.join("、")) : "", '" placeholder="例如：王大明、李小華" autocomplete="off"></label><div class="names" id="v-chips"></div>\n  <div class="two"><label>開始時間').concat(time("v-st", x ? x.st : "07:30"), "</label><label>結束時間").concat(time("v-et", x ? x.et : "16:30"), '</label></div><p class="hint" id="v-h" style="font-weight:600"></p>\n  <div class="two"><div>').concat(vStep("v-lunch", x ? x.lunch : n, "午餐便當（份）", 99), "</div><div>").concat(vStep("v-veg", x ? x.veg : 0, "其中吃素（份）", 99), '</div></div><p class="hint" id="v-lh"></p>\n  <label>工作內容（可以不填）<input id="v-note" maxlength="100" value="').concat(x ? esc(x.note) : "", '" placeholder="例如：配電盤配線" autocomplete="off"></label><div id="v-dup"></div>');
+    if (!x) h += '<p class="hint">直接登記，不需要核准。午餐會自動加進便當系統，月報會算每家廠商的天數和工時。</p>';
+    return h + '<p class="err" id="ferr"></p><button class="primary">'.concat(x ? "儲存修改" : "送出", "</button>").concat(x ? "".concat(later > 1 ? '<button type="button" class="sec" data-act="vcancel" data-id="'.concat(esc(x.id), '" data-later="1" data-l="這天起都不來了，取消 ').concat(later, ' 天" style="width:100%;margin-top:10px">這天起都不來了，取消 ').concat(later, " 天</button>") : "", '<button type="button" class="sec" data-act="edback" style="width:100%;margin-top:10px">不改了</button>') : "", "</form>");
+  }, vGet2 = function() {
+    const v = (id) => {
+      const el = $(id);
+      return el ? el.value : "";
+    }, num = (id) => Math.max(0, Math.floor(+v(id) || 0)), x = edRec(), sel = $("#v-sel");
+    const typed = (!sel || sel.value === "+" ? v("#v-new") : sel.value).trim(), from = x ? x.date : v("#v-from");
+    return { vendor: [...vLast().keys()].find((k) => vKey(k) === vKey(typed)) || typed, from, to: x ? x.date : v("#v-to") || from, off: !!($("#v-off") && $("#v-off").checked), n: num("#v-n"), names: splitNames(v("#v-names")), st: v("#v-st"), et: v("#v-et"), lunch: num("#v-lunch"), veg: num("#v-veg"), note: v("#v-note").trim(), dept: v("#v-dept") };
+  }, updVend2 = function() {
+    if (!$("#v-n")) return;
+    const x = edRec(), sel = $("#v-sel");
+    $("#v-newl").style.display = !sel || sel.value === "+" ? "" : "none";
+    let o = vGet2();
+    const ow = $("#v-offw");
+    if (ow) {
+      let k = 0;
+      if (o.from && o.to > o.from && diffD(o.to, o.from) <= 60) {
+        for (let d = o.from; d <= o.to; d = addD(d, 1)) if (isOff(d)) k++;
+      }
+      ow.style.display = k ? "" : "none";
+      if (k) $("#v-offn").textContent = "假日也會來（這段期間有 ".concat(k, " 天休假日）");
+      else $("#v-off").checked = false;
+      o = vGet2();
+    }
+    const days = x ? $("#v-later") && $("#v-later").checked ? vLater(x).map((y) => y.date) : [x.date] : vDays(o), many = days.length > 1;
+    const can = days.filter((d) => !lunchShut(d) && !(many && isOff(d))), noon = o.st < "12:00" && o.et > "12:00", holi = !many && days.length && isOff(days[0]), no = !x && vNoEat(vLast().get(o.vendor));
+    const L = $("#v-lunch"), V = $("#v-veg");
+    if (!can.length) {
+      L.value = x ? x.lunch : 0;
+      V.value = x ? x.veg : 0;
+    } else {
+      if (!vEat) {
+        L.value = noon && !holi && !no ? o.n : 0;
+        const p = vLast().get(o.vendor);
+        if (!x && p) V.value = p.veg;
+      }
+      if (+L.value > o.n) L.value = o.n;
+      if (+V.value > +L.value) V.value = L.value;
+    }
+    document.querySelectorAll('[data-v^="v-lunch,"],[data-v^="v-veg,"]').forEach((b) => {
+      b.disabled = !can.length;
+    });
+    L.disabled = V.disabled = !can.length;
+    const hrs2 = o.et > o.st ? vendHrs(o.st, o.et) : 0;
+    $("#v-h").textContent = hrs2 > 0 ? "每人 ".concat(hrs2, " 小時，").concat(o.n, " 人").concat(many ? " × ".concat(days.length, " 天") : "", "共 ").concat(Math.round(hrs2 * o.n * Math.max(1, days.length) * 10) / 10, " 小時").concat(ov(tm(o.st), tm(o.et), 720, 780) ? "（已扣午休）" : "") : "請確認開始和結束時間";
+    const shut = days.includes(TODAY) && lunchShut(TODAY);
+    $("#v-lh").textContent = !days.length ? "" : !can.length ? x ? "這天的午餐已經截止，維持原本的 ".concat(x.lunch, " 份。要增減請直接找總務") : shut ? "今天的午餐 ".concat(lunchCut(), " 已截止，這筆不會訂便當。要補訂請直接找總務") : days.every((d) => d < TODAY) ? "過去的日期不會再訂便當" : "休假日不訂便當" : holi ? "休假日便當預設不供餐，確定有供餐再填份數" : (+L.value ? "便當系統會".concat(many ? "每天" : "", "自動加上 ").concat(+L.value, " 份午餐") : no && !vEat ? "這家廠商上次沒有訂便當，這次也先不訂" : !noon && !vEat ? "時段沒有包含中午，先不訂便當" : "不訂便當") + (shut ? "。今天的午餐已截止，從 ".concat(fmt(can[0]), "開始訂") : "") + (many && days.some(isOff) ? "。休假日不訂" : "");
+    const last = o.vendor ? S.vend.filter((y) => y.vendor === o.vendor && y.names.length && (!x || y.id !== x.id)).sort((a, b) => b.date.localeCompare(a.date))[0] : null, sug = last ? last.names.filter((m) => !o.names.includes(m)) : [];
+    const ch = $("#v-chips");
+    ch.style.margin = sug.length ? "-6px 0 14px" : "0";
+    ch.innerHTML = sug.map((m) => '<button type="button" class="chip" data-act="vname" data-v="'.concat(esc(m), '">＋ ').concat(esc(m), "</button>")).join("");
+    const dup = x ? [] : vDup(o), box = $("#v-dup"), key = dup.map((y) => y.id).join();
+    if (box.dataset.k !== key) {
+      box.dataset.k = key;
+      box.innerHTML = dup.length ? '<div class="hint" style="border:1.5px solid var(--amber)"><b>已經登記過了</b>'.concat(dup.slice(0, 5).map((y) => "<div>".concat(fmt(y.date), " ").concat(esc(y.vendor), " ").concat(y.n, " 人・").concat(esc(per(y.by).name), "登記</div>")).join("")).concat(dup.length > 5 ? "<div>…共 ".concat(dup.length, " 天</div>") : "", '<div style="margin-top:4px">人數有變的話，請到看板按「修改」，便當和工時才不會算兩次。</div><div class="checks"><label style="font-size:15px"><input type="checkbox" id="v-more">不是同一批人，另外再加一筆</label></div></div>') : "";
+    }
+  }, vendMonth2 = function() {
+    const l = vMonthRows();
+    if (!l.length) return '<h3>外包人員</h3><div class="empty">本月沒有外包人員</div>';
+    const r1 = (n) => Math.round(n * 10) / 10, line = (nm, rs) => "<td>".concat(esc(nm), "</td><td>").concat(new Set(rs.map((x) => x.date)).size, "</td><td>").concat(vHeads(rs), "</td><td>").concat(r1(rs.reduce((n, x) => n + x.n * x.hrs, 0)), "</td><td>").concat(rs.reduce((n, x) => n + x.lunch, 0), "</td>");
+    const names = [...new Set(l.map((x) => x.vendor))].sort((a, b) => a.localeCompare(b)), soon = l.filter((x) => x.date > TODAY).length;
+    return "<h3>外包人員・".concat(names.length, ' 家</h3><div class="scroll"><table><thead><tr><th>廠商</th><th>天數</th><th>人次</th><th>總工時</th><th>午餐（份）</th></tr></thead><tbody>').concat(names.map((v) => "<tr>".concat(line(v, l.filter((x) => x.vendor === v)), "</tr>")).join(""), "</tbody><tfoot><tr>").concat(line("合計", l), "</tr></tfoot></table></div>\n  ").concat(soon ? '<p style="font-size:13px;color:var(--mut);margin:8px 0 0">包含 '.concat(soon, " 筆還沒到的日期。</p>") : "", '<div style="margin-top:14px"><button class="sec" data-act="copyv">複製外包明細成 Excel 格式</button></div>\n  <details style="margin-top:12px"><summary style="min-height:44px;cursor:pointer;font-weight:600">每天的明細・').concat(l.length, " 筆</summary>").concat(l.slice().reverse().map((x) => vendRow(x, true)).join(""), "</details>");
   }, leaveReq2 = function(who, sub, x, skip) {
     if (!x.from || x.to < x.from || sub === "其他") return [];
     const get = (y) => balances2(who, y, { skip }).find((b) => b.k === sub);
@@ -534,7 +621,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     const det = S.recs.filter((x) => (x.type === "ot" || x.type === "meal") && ids.has(x.uid) && x.from >= a && x.from <= b).sort((x, y) => y.from.localeCompare(x.from));
     const tag2 = (x) => x.type === "meal" ? '<span class="meta">代墊</span>' : "";
     const cell = (v) => '<td class="'.concat(v ? "" : "zero", '">').concat(v || "0", "</td>");
-    let h = '<div class="datebar"><button class="ib" data-act="mon" data-v="-1" aria-label="上個月">‹</button><div class="d">'.concat(base.getFullYear(), " 年 ").concat(base.getMonth() + 1, ' 月月報</div><button class="ib" data-act="mon" data-v="1" aria-label="下個月">›</button></div>\n  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">').concat(u.admin || u.hr ? "全公司" : DN[u.dept], " ").concat(rows.length, ' 人・請假、出差、加班以小時計</p>\n  <div class="bal"><div><b>').concat(KINDS.reduce((s, k) => s + tot["lv" + k], 0), "</b><span>請假時數（已核准）</span></div><div><b>").concat(tot.ot, "</b><span>加班時數</span></div><div><b>").concat(tot.meal, '</b><span>誤餐餐數</span></div></div>\n  <div class="scroll"><table><thead><tr><th>姓名</th>').concat(COLS.map((c) => "<th>".concat(c[1], "</th>")).join(""), "</tr></thead><tbody>").concat(rows.map(({ p, c }) => "<tr><td>".concat(esc(p.name), "</td>").concat(COLS.map(([k]) => cell(c[k])).join(""), "</tr>")).join(""), "</tbody><tfoot><tr><td>合計</td>").concat(COLS.map(([k]) => "<td>".concat(tot[k], "</td>")).join(""), '</tr></tfoot></table></div>\n  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="sec" data-act="copy">複製成 Excel 格式</button>').concat(u.admin || u.hr ? '<button class="sec" data-act="mail">寄 Excel 到我的信箱</button>' : "", '</div>\n  <p style="font-size:13px;color:var(--mut)">').concat(u.admin || u.hr ? "「寄 Excel 到我的信箱」會寄出兩個檔案：每人一列的月報摘要，以及每一筆紀錄的明細。" : "複製後可以直接貼到 Excel。", "</p>\n  <h3>加班與誤餐明細・").concat(det.length, " 筆</h3>");
+    let h = '<div class="datebar"><button class="ib" data-act="mon" data-v="-1" aria-label="上個月">‹</button><div class="d">'.concat(base.getFullYear(), " 年 ").concat(base.getMonth() + 1, ' 月月報</div><button class="ib" data-act="mon" data-v="1" aria-label="下個月">›</button></div>\n  <p style="color:var(--mut);font-size:14px;text-align:center;margin:6px 0 16px">').concat(u.admin || u.hr ? "全公司" : DN[u.dept], " ").concat(rows.length, ' 人・請假、出差、加班以小時計</p>\n  <div class="bal"><div><b>').concat(KINDS.reduce((s, k) => s + tot["lv" + k], 0), "</b><span>請假時數（已核准）</span></div><div><b>").concat(tot.ot, "</b><span>加班時數</span></div><div><b>").concat(tot.meal, '</b><span>誤餐餐數</span></div></div>\n  <div class="scroll"><table><thead><tr><th>姓名</th>').concat(COLS.map((c) => "<th>".concat(c[1], "</th>")).join(""), "</tr></thead><tbody>").concat(rows.map(({ p, c }) => "<tr><td>".concat(esc(p.name), "</td>").concat(COLS.map(([k]) => cell(c[k])).join(""), "</tr>")).join(""), "</tbody><tfoot><tr><td>合計</td>").concat(COLS.map(([k]) => "<td>".concat(tot[k], "</td>")).join(""), '</tr></tfoot></table></div>\n  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="sec" data-act="copy">複製成 Excel 格式</button>').concat(u.admin || u.hr ? '<button class="sec" data-act="mail">寄 Excel 到我的信箱</button>' : "", '</div>\n  <p style="font-size:13px;color:var(--mut)">').concat(u.admin || u.hr ? "「寄 Excel 到我的信箱」會寄出每人一列的月報摘要和每一筆紀錄的明細；當月有外包人員時，會多一個外包的檔案。" : "複製後可以直接貼到 Excel。", "</p>\n  ").concat(vendMonth2(), "\n  <h3>加班與誤餐明細・").concat(det.length, " 筆</h3>");
     h += det.length ? det.map((x) => '<div class="row"><div class="grow"><div class="who">'.concat(esc(per(x.uid).name), " ").concat(tag2(x), " ").concat(tag(x.type), '</div><div class="meta">').concat(fmt(x.from), "・").concat(esc(detail(x))).concat(x.note ? "・" + esc(x.note) : "", "</div></div>").concat(lateTag(x)).concat(btns(x), "</div>")).join("") : '<div class="empty">本月沒有紀錄</div>';
     return h;
   }, vStaff2 = function() {
@@ -569,8 +656,9 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     updPpl2();
     updOt2();
     initAgent2();
+    updVend2();
   };
-  var annualParts = annualParts2, annualGrants = annualGrants2, annualSegs = annualSegs2, balances = balances2, protRe = protRe2, tr = tr2, trNode = trNode2, startTr = startTr2, setLang = setLang2, syncLang = syncLang2, load = load2, applyGo = applyGo2, vBind = vBind2, sentMsg = sentMsg2, vBoardOff = vBoardOff2, vBoard = vBoard2, vForm = vForm2, fillEdit = fillEdit2, endEdit = endEdit2, leaveReq = leaveReq2, updOt = updOt2, markPreset = markPreset2, initAgent = initAgent2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, apHint = apHint2, apCard = apCard2, vApprove = vApprove2, yearBar = yearBar2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
+  var annualParts = annualParts2, annualGrants = annualGrants2, annualSegs = annualSegs2, balances = balances2, protRe = protRe2, tr = tr2, trNode = trNode2, startTr = startTr2, setLang = setLang2, syncLang = syncLang2, load = load2, applyGo = applyGo2, vBind = vBind2, sentMsg = sentMsg2, vBoardOff = vBoardOff2, vBoard = vBoard2, vForm = vForm2, fillEdit = fillEdit2, endEdit = endEdit2, vendSec = vendSec2, vVend = vVend2, vGet = vGet2, updVend = updVend2, vendMonth = vendMonth2, leaveReq = leaveReq2, updOt = updOt2, markPreset = markPreset2, initAgent = initAgent2, updBal = updBal2, curPpl = curPpl2, updPpl = updPpl2, apHint = apHint2, apCard = apCard2, vApprove = vApprove2, yearBar = yearBar2, vMine = vMine2, monthRange = monthRange2, monthRows = monthRows2, vMonth = vMonth2, vStaff = vStaff2, tabs = tabs2, render = render2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pad = (n) => String(n).padStart(2, "0");
@@ -652,7 +740,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     return (neg ? "-" : "") + (d && r ? "".concat(d, " 天 ").concat(r, " 小時") : d ? "".concat(d, " 天") : "".concat(r, " 小時"));
   };
   const CONFIG = window.ATT_CONFIG || {};
-  let P = [], ADM = [], DEPTS = [], DN = {}, ME = null, S = { recs: [] };
+  let P = [], ADM = [], DEPTS = [], DN = {}, ME = null, S = { recs: [], vend: [] };
   const YR = TODAY.slice(0, 4);
   const seniority = (p) => p.hire ? diffD(TODAY, p.hire) / 365.25 : 0;
   const RD = [0, 7, 10, 14, 14, 15, 15, 15, 15, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 30];
@@ -665,7 +753,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   const md = (d, y = YR) => (d.slice(0, 4) === y ? "" : d.slice(0, 4) + "/") + +d.slice(5, 7) + "/" + +d.slice(8);
   const nextTxt = (b, y) => b.next ? "".concat(md(b.next.from, y), " ").concat(b.got ? "再給" : "滿半年後給", " ").concat(fmtH(b.next.h)) : b.soon ? "".concat(b.soon.replace(/-/g, "/"), " 滿半年後才有") : "";
   const per = (id) => P.find((p) => p.id === id) || ADM.find((p) => p.id === id) || { id, name: id, dept: "" };
-  const ST = { leave: ["請假", "red"], out: ["外出", "amber"], trip: ["出差", "blue"], remote: ["遠端", "green"], ot: ["加班", "ink"], meal: ["誤餐費", "mut"] };
+  const ST = { leave: ["請假", "red"], out: ["外出", "amber"], trip: ["出差", "blue"], remote: ["遠端", "green"], ot: ["加班", "ink"], meal: ["誤餐費", "mut"], vend: ["外包", "green"] };
   const STATUS = ["leave", "trip"];
   const GROUP = ["trip", "ot"];
   const KINDS = ["特休", "事假", "病假", "調假", "其他"];
@@ -676,7 +764,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   let yOff = 0;
   const yv = () => String(+YR + yOff);
   let ed = null;
-  const edRec = () => ed ? S.recs.find((x) => x.id === ed.id) : null;
+  const edRec = () => ed ? (ed.v ? S.vend : S.recs).find((x) => x.id === ed.id) || null : null;
   const formWho = () => {
     var _a;
     const x = edRec();
@@ -691,7 +779,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       return null;
     }
   };
-  const VI = { "請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。": "Nghỉ phép cần được duyệt: nhân viên do trưởng bộ phận duyệt, trưởng bộ phận do người được chỉ định duyệt. Kết quả sẽ được báo qua LINE.", "「寄 Excel 到我的信箱」會寄出兩個檔案：每人一列的月報摘要，以及每一筆紀錄的明細。": "«Gửi Excel vào email của tôi» sẽ gửi hai tệp: bảng tóm tắt tháng (mỗi người một dòng) và chi tiết từng bản ghi.", "出差已登記。要一起申請 ": "Đã đăng ký công tác. Đăng ký luôn tiền ăn ngày ", "的誤餐費嗎？一起出差的人已經帶入，勾選餐別後送出就好。": " không? Những người đi công tác cùng đã được điền sẵn, chỉ cần chọn bữa rồi gửi.", "包含請假申請、核准結果、代理通知和每天早上的待核准提醒。用到 8 成時，系統會寄 Email 提醒人事和管理者。": "Gồm thông báo xin nghỉ, kết quả duyệt, thông báo người thay thế và nhắc việc chờ duyệt mỗi sáng. Khi dùng đến 80%, hệ thống sẽ gửi email nhắc Nhân sự và Quản trị.", "快用完了。超過後當月的 LINE 通知會發不出去，系統本身照常可以用，下個月 1 日自動恢復。": "Sắp hết. Khi vượt quá, thông báo LINE trong tháng sẽ không gửi được, hệ thống vẫn dùng bình thường, ngày 1 tháng sau tự khôi phục.", "要新增、停用員工或調整部門、主管，請直接修改 Google 試算表的「員工」工作表，改完回到這裡按「重新整理」。": "Muốn thêm, ngừng nhân viên hoặc đổi bộ phận, trưởng bộ phận, hãy sửa trực tiếp trang «員工» trong Google Sheets, sửa xong quay lại đây bấm «Làm mới».", "只有當天有出差紀錄的人可以申請。由一人代墊、一人申請：勾選一起用餐的同事就好，不用填金額，不需要核准。月報會把總餐數算給代墊人請款。限 3 天內登記，逾期請洽部門主管補登。": "Chỉ người có đăng ký công tác ngày đó mới được xin. Một người trả trước và đăng ký: chỉ cần chọn đồng nghiệp ăn cùng, không cần nhập số tiền, không cần duyệt. Báo cáo tháng sẽ tính tổng số bữa cho người trả trước để thanh toán. Đăng ký trong vòng 3 ngày, quá hạn hãy nhờ trưởng bộ phận đăng ký bổ sung.", "晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。": "Tăng ca buổi tối có ăn tối sẽ trừ 30 phút, không ăn thì bỏ chọn; nếu qua giờ trưa sẽ trừ nghỉ trưa. Không cần duyệt. Đồng nghiệp tăng ca cùng có thể do một người đăng ký thay. Tăng ca ngày thường được trả tiền tăng ca, tăng ca ngày nghỉ có thể chọn nghỉ bù hoặc nhận tiền. Đăng ký trong vòng 3 ngày kể từ ngày tăng ca, quá hạn hãy nhờ trưởng bộ phận đăng ký bổ sung.", "直接登記，不需要核准。一起出差的同事可以由一人代表回報，每個人會各自留下一筆紀錄。出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。登記後 3 天內可以自己取消。": "Đăng ký trực tiếp, không cần duyệt. Đồng nghiệp đi công tác cùng có thể do một người đăng ký thay, mỗi người sẽ có một bản ghi riêng. Công tác tính theo giờ trong khung 07:30–16:30, trừ nghỉ trưa, ngày nghỉ cũng tính. Nếu ngày công tác là hôm nay hoặc trước đó, sau khi gửi có thể xin tiền ăn ngay. Trong vòng 3 ngày sau khi đăng ký có thể tự hủy.", "請輸入管理者給你的 6 位數綁定碼。完成後，這個 LINE 帳號就會連結到你的名字，之後打開就不用再輸入。": "Nhập mã liên kết 6 số do quản trị cung cấp. Sau khi xong, tài khoản LINE này sẽ liên kết với tên của bạn, lần sau mở không cần nhập lại.", "請把 LINE 和手機系統更新到最新版後再試，或截圖給管理者。": "Hãy cập nhật LINE và hệ điều hành điện thoại lên bản mới nhất rồi thử lại, hoặc chụp màn hình gửi quản trị.", "請確認網路連線，把這個畫面關掉後再從選單打開一次。若一直出現，請截圖給管理者。": "Hãy kiểm tra kết nối mạng, đóng màn hình này rồi mở lại từ menu. Nếu vẫn bị, hãy chụp màn hình gửi quản trị.", "這段請假已經開始，申請取消": "Kỳ nghỉ này đã bắt đầu, xin hủy", "已超過 3 天的登記期限，請洽部門主管補登": "Đã quá hạn đăng ký 3 ngày, hãy nhờ trưởng bộ phận đăng ký bổ sung", "已超過 3 天，請洽部門主管取消": "Đã quá 3 ngày, hãy nhờ trưởng bộ phận hủy", "請確認請假時間（扣除午休、休假日後為 0 小時）": "Kiểm tra lại thời gian nghỉ (sau khi trừ nghỉ trưa và ngày nghỉ còn 0 giờ)", "請確認請假時間（扣除午休、週末後為 0 小時）": "Kiểm tra lại thời gian nghỉ (sau khi trừ nghỉ trưa và ngày nghỉ còn 0 giờ)", "這段出差已經申請了誤餐費，請先取消誤餐費": "Chuyến công tác này đã xin tiền ăn, hãy hủy tiền ăn trước", "請先請管理者在「員工」工作表的 Email 欄填入你的信箱": "Hãy nhờ quản trị điền email của bạn vào cột Email trong trang «員工»", "找不到「員工」工作表，請先執行「出勤系統 → 初始化工作表」": "Không tìm thấy trang «員工», hãy chạy «出勤系統 → 初始化工作表» trước", "無法取得本月 LINE 通知用量，請確認指令碼屬性 LINE_MESSAGING_TOKEN。": "Không lấy được số thông báo LINE tháng này, hãy kiểm tra thuộc tính LINE_MESSAGING_TOKEN.", "後端還是舊版：請在 Apps Script 按「部署 → 管理部署作業」部署新版本": "Máy chủ vẫn là bản cũ: vào Apps Script bấm «部署 → 管理部署作業» để triển khai bản mới", "全員出勤，沒有人回報狀態": "Mọi người đều đi làm, không ai báo trạng thái", "休假日，沒有人出差或加班": "Ngày nghỉ, không ai công tác hay tăng ca", "以下同仁的請假由你核准。": "Đơn nghỉ của các đồng nghiệp dưới đây do bạn duyệt.", "回報人員（可以代表同事一起回報）": "Người đăng ký (có thể đăng ký thay đồng nghiệp)", "處理方式（休假日加班才可以換調假）": "Cách xử lý (chỉ tăng ca ngày nghỉ mới được đổi nghỉ bù)", "依實際需要，請在備註寫原因": "Theo nhu cầu thực tế, ghi lý do vào phần ghi chú", "複製後可以直接貼到 Excel。": "Sau khi sao chép có thể dán thẳng vào Excel.", "已複製，可直接貼到 Excel": "Đã sao chép, có thể dán vào Excel", "這個瀏覽器不允許複製": "Trình duyệt này không cho phép sao chép", "已帶入上次的代理人，可以更改": "Đã điền người thay thế lần trước, có thể đổi", "假別選「其他」時，請在備註寫原因": "Khi chọn loại phép «Khác», hãy ghi lý do vào ghi chú", "一起用餐的人（含代墊人）": "Người ăn cùng (gồm người trả trước)", "有用晚餐（扣 30 分鐘）": "Có ăn tối (trừ 30 phút)", "（已扣除午休 12:00–13:00 和休假日）": " (đã trừ nghỉ trưa 12:00–13:00 và ngày nghỉ)", "（已扣除午休 12:00–13:00）": " (đã trừ nghỉ trưa 12:00–13:00)", "・平日加班，領加班費": "・tăng ca ngày thường, nhận tiền tăng ca", " 沒有出差紀錄，不能申請誤餐費": " không có đăng ký công tác, không thể xin tiền ăn", "・請假、出差、加班以小時計": "・nghỉ phép, công tác, tăng ca tính theo giờ", "更新・每 10 分鐘更新": "cập nhật・tự cập nhật mỗi 10 phút", "目前沒有待核准的請假": "Hiện không có đơn nghỉ chờ duyệt", "沒有權限幫這位同事登記": "Không có quyền đăng ký cho đồng nghiệp này", "只能取消自己或自己代登的紀錄": "Chỉ hủy được bản ghi của mình hoặc do mình đăng ký", "找不到這筆紀錄，請重新整理": "Không tìm thấy bản ghi, hãy làm mới", "綁定碼不正確，請向管理者確認": "Mã liên kết không đúng, hãy hỏi quản trị", "這個綁定碼已經有人使用，請洽管理者": "Mã này đã có người dùng, hãy liên hệ quản trị", "只有指定的簽核人可以核准這筆請假": "Chỉ người duyệt được chỉ định mới duyệt được đơn này", "這筆請假已經處理過了，請重新整理": "Đơn này đã được xử lý, hãy làm mới", "沒有權限取消這筆請假": "Không có quyền hủy đơn nghỉ này", "待核准的請假請用「撤回」": "Đơn chờ duyệt hãy dùng «Rút lại»", "請假請用「撤回」": "Nghỉ phép hãy dùng «Rút lại»", "只能撤回自己的申請": "Chỉ rút lại được đơn của mình", "只有待核准的請假可以撤回": "Chỉ đơn chờ duyệt mới rút lại được", "只有管理者和人事可以匯出月報": "Chỉ quản trị và nhân sự mới xuất được báo cáo", "登入已過期，重新登入中": "Phiên đăng nhập hết hạn, đang đăng nhập lại", "一次最多登記 60 天": "Mỗi lần đăng ký tối đa 60 ngày", "不能登記未來的日期": "Không thể đăng ký ngày trong tương lai", "結束日不能早於開始日": "Ngày kết thúc không được trước ngày bắt đầu", "代理人不能是自己": "Người thay thế không thể là bạn", "這筆已經取消了": "Mục này đã hủy rồi", "這不是請假紀錄": "Đây không phải đơn nghỉ", "找不到這位員工": "Không tìm thấy nhân viên", "試用版示範數字": "Số liệu mẫu", "綁定完成，歡迎": "Liên kết xong, chào mừng", "已撤回請假申請": "Đã rút lại đơn nghỉ", "還沒有任何紀錄": "Chưa có bản ghi nào", "本月沒有紀錄": "Tháng này chưa có bản ghi", "其餘預設出勤": "Còn lại mặc định đi làm", "當天出差的同事": "Đồng nghiệp công tác hôm đó", "請勾選至少一餐": "Chọn ít nhất một bữa", "請填寫加班時間": "Nhập giờ tăng ca", "請確認出差時間": "Kiểm tra giờ công tác", "請確認加班時間": "Kiểm tra giờ tăng ca", "請選擇出差時間": "Chọn giờ công tác", "請選擇回報人員": "Chọn người đăng ký", "請選擇用餐人員": "Chọn người ăn", "請選擇請假時間": "Chọn giờ nghỉ", "請選擇開始日": "Chọn ngày bắt đầu", "請選擇代理人": "Chọn người thay thế", "請選擇日期": "Chọn ngày", "請輸入 6 位數字": "Nhập 6 chữ số", "假別不正確": "Loại phép không đúng", "類型不正確": "Loại không đúng", "月份不正確": "Tháng không đúng", "代墊請款餐數": "Số bữa trả trước cần thanh toán", "請假時數（已核准）": "Giờ nghỉ (đã duyệt)", "加班與誤餐明細": "Chi tiết tăng ca và tiền ăn", "複製成 Excel 格式": "Sao chép dạng Excel", "寄 Excel 到我的信箱": "Gửi Excel vào email của tôi", "本月 LINE 通知": "Thông báo LINE tháng này", "本月加班（小時）": "Tăng ca tháng này (giờ)", "本月誤餐（餐）": "Tiền ăn tháng này (bữa)", "＋ 加入其他同事": "＋ Thêm đồng nghiệp khác", "例如：台中客戶拜訪": "VD: thăm khách hàng ở Đài Trung", "例如：拜訪客戶，下午回公司": "VD: thăm khách hàng, chiều về công ty", "例如：在家處理報表": "VD: làm báo cáo tại nhà", "例如：家中有事": "VD: việc gia đình", "例如：趕出貨": "VD: gấp xuất hàng", "不用，略過": "Không cần, bỏ qua", "不同意銷假": "Không đồng ý hủy phép", "同意銷假": "Đồng ý hủy phép", "銷假待核准": "Chờ duyệt hủy phép", "銷假申請": "Đơn hủy phép", "申請銷假": "Xin hủy phép", "取消請假": "Hủy nghỉ phép", "確定取消？": "Chắc chắn hủy?", "（無備註）": "(không ghi chú)", "（逾期補登）": "(đăng ký bổ sung)", "逾期補登": "Đăng ký bổ sung", "（自己）": " (bản thân)", "第一次使用": "Lần đầu sử dụng", "尚未完成設定": "Chưa hoàn tất cài đặt", "載入時間太久": "Tải quá lâu", "無法載入": "Không thể tải", "重新載入": "Tải lại", "重新整理": "Làm mới", "每日出勤": "Chuyên cần", "今日例外": "Ngoại lệ hôm nay", "請假簽核": "Duyệt nghỉ phép", "我的紀錄": "Lịch sử của tôi", "其餘休假": "Còn lại nghỉ", "誤餐餐數": "Số bữa tiền ăn", "上班的人": "Người đi làm", "加班時數": "Số giờ tăng ca", "員工名單": "Danh sách nhân viên", "回到今天": "Về hôm nay", "幫誰登記": "Đăng ký cho ai", "結束時間": "Giờ kết thúc", "開始時間": "Giờ bắt đầu", "加班日期": "Ngày tăng ca", "領加班費": "Nhận tiền tăng ca", "未分部門": "Chưa phân bộ phận", "出差時數：": "Số giờ công tác: ", "請假時數：": "Số giờ nghỉ: ", "剩餘不足：剩 ": " không đủ: còn ", "，這次需要 ": ", lần này cần ", "，超過剩餘額度": ", vượt quá hạn mức", "（已扣晚餐 ": " (đã trừ bữa tối ", "），領加班費": "), nhận tiền tăng ca", "），換調假": "), đổi nghỉ bù", "，扣晚餐 ": ", trừ bữa tối ", "，扣午休 ": ", trừ nghỉ trưa ", "，計 ": ", tính ", "人，例外 ": " người, ngoại lệ ", "・待核准 ": "・chờ duyệt ", " / 共 ": " / tổng ", "已用 ": "Đã dùng ", "到職 ": "Vào làm ", "・年資 ": "・thâm niên ", "版本 ": "Phiên bản ", "・後端 ": "・máy chủ ", "已登記：": "Đã đăng ký: ", "代理：": "Thay thế: ", "已由 ": " đã được ", " 申請過": " đăng ký", "已寄到": "Đã gửi đến", "寄送中": "Đang gửi…", "送出中": "Đang gửi…", "綁定中": "Đang liên kết…", "載入中": "Đang tải", "人上班": " người đi làm", "人出勤": " người đi làm", "（時）": " (giờ)", "全公司": "Toàn công ty", "用餐數": "Số bữa ăn", "代墊人": "Người trả trước", "代理人": "Người thay thế", "管理者": "Quản trị", "後一天": "Ngày sau", "前一天": "Ngày trước", "依事由": "Theo sự việc", "下個月": "Tháng sau", "上個月": "Tháng trước", "到職日": "Ngày vào làm", "未綁定": "Chưa liên kết", "已綁定": "Đã liên kết", "開始日": "Ngày bắt đầu", "結束日": "Ngày kết thúc", "各部門": "Các bộ phận", "換調假": "Đổi nghỉ bù", "誤餐費": "Tiền ăn", "休假日": "Ngày nghỉ", "待核准": "Chờ duyệt", "已核准": "Đã duyệt", "已退回": "Bị từ chối", "已撤回": "Đã rút lại", "已取消": "Đã hủy", "已登記": "Đã đăng ký", "已更新": "Đã cập nhật", "綁定碼": "Mã liên kết", "舊版": "bản cũ", "上午": "Buổi sáng", "下午": "Buổi chiều", "全天": "Cả ngày", "名單": "Danh sách", "人事": "Nhân sự", "簽核": "Duyệt", "核准": "Duyệt", "退回": "Từ chối", "撤回": "Rút lại", "取消": "Hủy", "移除": "Xóa", "綁定": "Liên kết", "請假": "Nghỉ phép", "出差": "Công tác", "加班": "Tăng ca", "外出": "Ra ngoài", "遠端": "Làm từ xa", "特休": "Phép năm", "事假": "Việc riêng", "病假": "Nghỉ ốm", "調假": "Nghỉ bù", "其他": "Khác", "姓名": "Họ tên", "部門": "Bộ phận", "今天": "Hôm nay", "送出": "Gửi", "早餐": "Bữa sáng", "午餐": "Bữa trưa", "晚餐": "Bữa tối", "主管": " · Quản lý", "回報": "Đăng ký", "月報": "Báo cáo", "假別": "Loại phép", "紀錄": "Bản ghi", "我的": "Của tôi", "開始": "Bắt đầu", "結束": "Kết thúc", "備註": "Ghi chú", "日期": "Ngày", "代墊": "Trả trước", "餐別": "Bữa ăn", "看板": "Tổng quan", "時段": "Khung giờ", "合計": "Tổng", "小時": "giờ", "週末": "Cuối tuần", "上班": "Đi làm", "出勤": "Đi làm", "確定": "Xác nhận", "臺灣光復暨金門古寧頭大捷紀念日": "Ngày Quang phục Đài Loan", "孔子誕辰紀念日/教師節": "Ngày Nhà giáo", "開國紀念日": "Tết Dương lịch", "行憲紀念日": "Ngày Hiến pháp", "和平紀念日": "Ngày Tưởng niệm Hòa bình", "農曆除夕": "Giao thừa", "小年夜": "Trước Giao thừa", "春節": "Tết Nguyên đán", "補假": "Nghỉ bù lễ", "兒童節": "Ngày Thiếu nhi", "清明節": "Tết Thanh minh", "勞動節": "Ngày Lao động", "端午節": "Tết Đoan ngọ", "中秋節": "Tết Trung thu", "國慶日": "Quốc khánh", "補行上班": "Đi làm bù", "直接登記，不需要核准。一起": "Đăng ký trực tiếp, không cần duyệt. Đồng nghiệp ", "的同事可以由一人代表回報，每個人會各自留下一筆紀錄。": " cùng có thể do một người đăng ký thay, mỗi người sẽ có một bản ghi riêng. ", "出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。": "Công tác tính theo giờ trong khung 07:30–16:30, trừ nghỉ trưa, ngày nghỉ cũng tính. Nếu ngày công tác là hôm nay hoặc trước đó, sau khi gửi có thể xin tiền ăn ngay. ", "，這次申請 ": ", lần này xin ", "餐別，合計 ": "bữa, tổng ", "剩": " còn", "代登": " đăng ký thay", "部門主管": "trưởng bộ phận", "年假別餘額": "Số dư phép năm", "月月報": "Báo cáo tháng", "更新": "Cập nhật", "例外": "Ngoại lệ", "（已扣午休 ": " (đã trừ nghỉ trưa ", "不限": "không giới hạn", "共 ": "tổng ", "2026 年只有 12 月中上線後的紀錄，之前請的假沒有算進來，實際剩餘天數請以人事資料為準。": "Năm 2026 chỉ có dữ liệu từ giữa tháng 12, các ngày nghỉ trước đó chưa được tính, số ngày còn lại thực tế theo hồ sơ Nhân sự.", "這是去年的餘額，給年底結算核對用。": "Đây là số dư năm trước, dùng để đối chiếu quyết toán cuối năm.", "這是明年的額度，1/1 起適用。": "Đây là hạn mức năm sau, áp dụng từ 1/1.", "已核准的請假只能改代理人和備註。要改日期或假別，請先取消再重新申請。": "Đơn nghỉ đã duyệt chỉ sửa được người thay thế và ghi chú. Muốn đổi ngày hoặc loại phép, hãy hủy rồi xin lại.", "已核准的請假只能改備註和代理人。要改日期或假別，請先取消再重新申請": "Đơn nghỉ đã duyệt chỉ sửa được ghi chú và người thay thế. Muốn đổi ngày hoặc loại phép, hãy hủy rồi xin lại", "他們收不到通知，也不能核准。綁定之前，這些人的請假由人事代為核准。": "Họ không nhận được thông báo và không thể duyệt. Trước khi liên kết, đơn nghỉ của những người này do Nhân sự duyệt thay.", "登記後 3 天內可以自己修改或取消。": "Trong vòng 3 ngày sau khi đăng ký có thể tự sửa hoặc hủy.", "這筆請假剛剛有修改過，請重新整理，看過新的內容再決定": "Đơn này vừa được sửa, hãy làm mới và xem lại nội dung trước khi quyết định", "這筆紀錄剛剛有人改過，請重新整理後再修改": "Bản ghi này vừa có người sửa, hãy làm mới rồi sửa lại", "只能修改自己或自己代登的紀錄": "Chỉ sửa được bản ghi của mình hoặc do mình đăng ký", "已超過 3 天，請洽部門主管修改": "Đã quá 3 ngày, hãy nhờ trưởng bộ phận sửa", "已超過 3 天，請洽人事修改": "Đã quá 3 ngày, hãy nhờ Nhân sự sửa", " 已經申請了誤餐費，出差日期要包含這一天。要改成別天，請先取消誤餐費": " đã xin tiền ăn, ngày công tác phải bao gồm ngày này. Muốn đổi sang ngày khác, hãy hủy tiền ăn trước", "時間重複：": "Trùng thời gian: ", " 已經有": " đã có ", "。要更改的話，請修改原本那筆": ". Muốn thay đổi, hãy sửa bản ghi cũ", "簽核人還沒綁定 LINE": "Người duyệt chưa liên kết LINE", "還沒綁定 LINE": " chưa liên kết LINE", "：影響 ": ": ảnh hưởng ", "請你在「簽核」代為核准": "hãy duyệt thay trong mục «Duyệt»", "已通知人事代為核准": "đã báo Nhân sự duyệt thay", "和人事都收不到 LINE 通知，請直接告知": " và Nhân sự đều không nhận được thông báo LINE, hãy báo trực tiếp", "收不到 LINE 通知，請直接告知": " không nhận được thông báo LINE, hãy báo trực tiếp", "但 LINE 通知沒有發成功，請直接告知 ": "nhưng thông báo LINE không gửi được, hãy báo trực tiếp cho ", "已送出銷假申請": "Đã gửi đơn hủy phép", "已送出": "Đã gửi", "已用 LINE 通知 ": "đã báo qua LINE cho ", "，已通知 ": ", đã báo ", "已取消請假": "Đã hủy nghỉ phép", "已同意銷假": "Đã đồng ý hủy phép", "已退回銷假申請": "Đã từ chối hủy phép", "需要人事代為核准・": "Cần Nhân sự duyệt thay・", "代為核准": "Duyệt thay", "代核原因": "Lý do duyệt thay", "沒有指定簽核人": "Chưa có người duyệt", "今天請假": " hôm nay nghỉ phép", "請假日已過，": "Đã qua ngày nghỉ, ", "還沒處理": " chưa xử lý", "送出後修改過": "Đã sửa sau khi gửi", "簽核人打開時會看到修改後的內容，不會另外再發通知。": "Người duyệt sẽ thấy nội dung đã sửa khi mở, không gửi thông báo riêng.", "修改紀錄": "Sửa bản ghi", "儲存修改": "Lưu thay đổi", "儲存中": "Đang lưu", "不改了": "Không sửa nữa", "已修改": "Đã sửa", "沒有變更": "Không có thay đổi", "修改": "Sửa", "同一批登記的 ": "Sửa cùng lúc cho ", "一起改": " đăng ký cùng đợt", "。到職滿半年（": ". Có phép năm sau khi làm đủ nửa năm (", "）後才有特休": ")", " 滿半年後才有": " đủ nửa năm mới có", "前一年": "Năm trước", "後一年": "Năm sau", "特休全年": "Phép năm cả năm", "＋待核准 ": " + chờ duyệt ", "特休已用": "Phép năm đã dùng", "複製餘額成 Excel 格式": "Sao chép số dư dạng Excel", "簽核人": "Người duyệt", " 處理": " xử lý", "特休照曆年制，一年分兩次給：1/1 先給到職週年日以前的份，週年日當天再給後面的份，天數和勞動部的試算系統相同。沒休完的年底結清，不帶到下一年；調假沒用完會保留。請假以小時計，一天 8 小時（07:30–16:30，扣午休）。": "Phép năm tính theo năm dương lịch, mỗi năm cấp hai lần: ngày 1/1 cấp phần trước ngày tròn năm vào làm, đến ngày tròn năm cấp phần còn lại; số ngày giống hệ thống tính của Bộ Lao động. Phép chưa nghỉ hết được thanh toán cuối năm, không chuyển sang năm sau; nghỉ bù chưa dùng được giữ lại. Nghỉ phép tính theo giờ, một ngày 8 giờ (07:30–16:30, trừ nghỉ trưa).", " / 全年 ": " / cả năm ", "現在可請特休": "Phép năm hiện có thể nghỉ", "1/1 可請特休": "Phép năm có thể nghỉ từ 1/1", "特休沒休完": "Phép năm chưa nghỉ hết", "之後再給": "Sẽ cấp thêm" };
+  const VI = { "請假需要核准：員工由部門主管核准，主管由指定簽核人核准。結果會用 LINE 通知。": "Nghỉ phép cần được duyệt: nhân viên do trưởng bộ phận duyệt, trưởng bộ phận do người được chỉ định duyệt. Kết quả sẽ được báo qua LINE.", "「寄 Excel 到我的信箱」會寄出每人一列的月報摘要和每一筆紀錄的明細；當月有外包人員時，會多一個外包的檔案。": "«Gửi Excel vào email của tôi» sẽ gửi bản tóm tắt tháng (mỗi người một dòng) và chi tiết từng bản ghi; tháng nào có thầu phụ sẽ thêm một tệp thầu phụ.", "出差已登記。要一起申請 ": "Đã đăng ký công tác. Đăng ký luôn tiền ăn ngày ", "的誤餐費嗎？一起出差的人已經帶入，勾選餐別後送出就好。": " không? Những người đi công tác cùng đã được điền sẵn, chỉ cần chọn bữa rồi gửi.", "包含請假申請、核准結果、代理通知和每天早上的待核准提醒。用到 8 成時，系統會寄 Email 提醒人事和管理者。": "Gồm thông báo xin nghỉ, kết quả duyệt, thông báo người thay thế và nhắc việc chờ duyệt mỗi sáng. Khi dùng đến 80%, hệ thống sẽ gửi email nhắc Nhân sự và Quản trị.", "快用完了。超過後當月的 LINE 通知會發不出去，系統本身照常可以用，下個月 1 日自動恢復。": "Sắp hết. Khi vượt quá, thông báo LINE trong tháng sẽ không gửi được, hệ thống vẫn dùng bình thường, ngày 1 tháng sau tự khôi phục.", "要新增、停用員工或調整部門、主管，請直接修改 Google 試算表的「員工」工作表，改完回到這裡按「重新整理」。": "Muốn thêm, ngừng nhân viên hoặc đổi bộ phận, trưởng bộ phận, hãy sửa trực tiếp trang «員工» trong Google Sheets, sửa xong quay lại đây bấm «Làm mới».", "只有當天有出差紀錄的人可以申請。由一人代墊、一人申請：勾選一起用餐的同事就好，不用填金額，不需要核准。月報會把總餐數算給代墊人請款。限 3 天內登記，逾期請洽部門主管補登。": "Chỉ người có đăng ký công tác ngày đó mới được xin. Một người trả trước và đăng ký: chỉ cần chọn đồng nghiệp ăn cùng, không cần nhập số tiền, không cần duyệt. Báo cáo tháng sẽ tính tổng số bữa cho người trả trước để thanh toán. Đăng ký trong vòng 3 ngày, quá hạn hãy nhờ trưởng bộ phận đăng ký bổ sung.", "晚上加班有用晚餐的話扣 30 分鐘，沒用餐就取消勾選；跨到中午會扣午休。不需要核准。一起加班的同事可以由一人代表回報。平日加班領加班費，假日加班可以選擇換調假或領加班費。限加班日起 3 天內登記，逾期請洽部門主管補登。": "Tăng ca buổi tối có ăn tối sẽ trừ 30 phút, không ăn thì bỏ chọn; nếu qua giờ trưa sẽ trừ nghỉ trưa. Không cần duyệt. Đồng nghiệp tăng ca cùng có thể do một người đăng ký thay. Tăng ca ngày thường được trả tiền tăng ca, tăng ca ngày nghỉ có thể chọn nghỉ bù hoặc nhận tiền. Đăng ký trong vòng 3 ngày kể từ ngày tăng ca, quá hạn hãy nhờ trưởng bộ phận đăng ký bổ sung.", "直接登記，不需要核准。一起出差的同事可以由一人代表回報，每個人會各自留下一筆紀錄。出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。登記後 3 天內可以自己取消。": "Đăng ký trực tiếp, không cần duyệt. Đồng nghiệp đi công tác cùng có thể do một người đăng ký thay, mỗi người sẽ có một bản ghi riêng. Công tác tính theo giờ trong khung 07:30–16:30, trừ nghỉ trưa, ngày nghỉ cũng tính. Nếu ngày công tác là hôm nay hoặc trước đó, sau khi gửi có thể xin tiền ăn ngay. Trong vòng 3 ngày sau khi đăng ký có thể tự hủy.", "請輸入管理者給你的 6 位數綁定碼。完成後，這個 LINE 帳號就會連結到你的名字，之後打開就不用再輸入。": "Nhập mã liên kết 6 số do quản trị cung cấp. Sau khi xong, tài khoản LINE này sẽ liên kết với tên của bạn, lần sau mở không cần nhập lại.", "請把 LINE 和手機系統更新到最新版後再試，或截圖給管理者。": "Hãy cập nhật LINE và hệ điều hành điện thoại lên bản mới nhất rồi thử lại, hoặc chụp màn hình gửi quản trị.", "請確認網路連線，把這個畫面關掉後再從選單打開一次。若一直出現，請截圖給管理者。": "Hãy kiểm tra kết nối mạng, đóng màn hình này rồi mở lại từ menu. Nếu vẫn bị, hãy chụp màn hình gửi quản trị.", "這段請假已經開始，申請取消": "Kỳ nghỉ này đã bắt đầu, xin hủy", "已超過 3 天的登記期限，請洽部門主管補登": "Đã quá hạn đăng ký 3 ngày, hãy nhờ trưởng bộ phận đăng ký bổ sung", "已超過 3 天，請洽部門主管取消": "Đã quá 3 ngày, hãy nhờ trưởng bộ phận hủy", "請確認請假時間（扣除午休、休假日後為 0 小時）": "Kiểm tra lại thời gian nghỉ (sau khi trừ nghỉ trưa và ngày nghỉ còn 0 giờ)", "請確認請假時間（扣除午休、週末後為 0 小時）": "Kiểm tra lại thời gian nghỉ (sau khi trừ nghỉ trưa và ngày nghỉ còn 0 giờ)", "這段出差已經申請了誤餐費，請先取消誤餐費": "Chuyến công tác này đã xin tiền ăn, hãy hủy tiền ăn trước", "請先請管理者在「員工」工作表的 Email 欄填入你的信箱": "Hãy nhờ quản trị điền email của bạn vào cột Email trong trang «員工»", "找不到「員工」工作表，請先執行「出勤系統 → 初始化工作表」": "Không tìm thấy trang «員工», hãy chạy «出勤系統 → 初始化工作表» trước", "無法取得本月 LINE 通知用量，請確認指令碼屬性 LINE_MESSAGING_TOKEN。": "Không lấy được số thông báo LINE tháng này, hãy kiểm tra thuộc tính LINE_MESSAGING_TOKEN.", "後端還是舊版：請在 Apps Script 按「部署 → 管理部署作業」部署新版本": "Máy chủ vẫn là bản cũ: vào Apps Script bấm «部署 → 管理部署作業» để triển khai bản mới", "全員出勤，沒有人回報狀態": "Mọi người đều đi làm, không ai báo trạng thái", "休假日，沒有人出差或加班": "Ngày nghỉ, không ai công tác hay tăng ca", "以下同仁的請假由你核准。": "Đơn nghỉ của các đồng nghiệp dưới đây do bạn duyệt.", "回報人員（可以代表同事一起回報）": "Người đăng ký (có thể đăng ký thay đồng nghiệp)", "處理方式（休假日加班才可以換調假）": "Cách xử lý (chỉ tăng ca ngày nghỉ mới được đổi nghỉ bù)", "依實際需要，請在備註寫原因": "Theo nhu cầu thực tế, ghi lý do vào phần ghi chú", "複製後可以直接貼到 Excel。": "Sau khi sao chép có thể dán thẳng vào Excel.", "已複製，可直接貼到 Excel": "Đã sao chép, có thể dán vào Excel", "這個瀏覽器不允許複製": "Trình duyệt này không cho phép sao chép", "已帶入上次的代理人，可以更改": "Đã điền người thay thế lần trước, có thể đổi", "假別選「其他」時，請在備註寫原因": "Khi chọn loại phép «Khác», hãy ghi lý do vào ghi chú", "一起用餐的人（含代墊人）": "Người ăn cùng (gồm người trả trước)", "有用晚餐（扣 30 分鐘）": "Có ăn tối (trừ 30 phút)", "（已扣除午休 12:00–13:00 和休假日）": " (đã trừ nghỉ trưa 12:00–13:00 và ngày nghỉ)", "（已扣除午休 12:00–13:00）": " (đã trừ nghỉ trưa 12:00–13:00)", "・平日加班，領加班費": "・tăng ca ngày thường, nhận tiền tăng ca", " 沒有出差紀錄，不能申請誤餐費": " không có đăng ký công tác, không thể xin tiền ăn", "・請假、出差、加班以小時計": "・nghỉ phép, công tác, tăng ca tính theo giờ", "更新・每 10 分鐘更新": "cập nhật・tự cập nhật mỗi 10 phút", "目前沒有待核准的請假": "Hiện không có đơn nghỉ chờ duyệt", "沒有權限幫這位同事登記": "Không có quyền đăng ký cho đồng nghiệp này", "只能取消自己或自己代登的紀錄": "Chỉ hủy được bản ghi của mình hoặc do mình đăng ký", "找不到這筆紀錄，請重新整理": "Không tìm thấy bản ghi, hãy làm mới", "綁定碼不正確，請向管理者確認": "Mã liên kết không đúng, hãy hỏi quản trị", "這個綁定碼已經有人使用，請洽管理者": "Mã này đã có người dùng, hãy liên hệ quản trị", "只有指定的簽核人可以核准這筆請假": "Chỉ người duyệt được chỉ định mới duyệt được đơn này", "這筆請假已經處理過了，請重新整理": "Đơn này đã được xử lý, hãy làm mới", "沒有權限取消這筆請假": "Không có quyền hủy đơn nghỉ này", "待核准的請假請用「撤回」": "Đơn chờ duyệt hãy dùng «Rút lại»", "請假請用「撤回」": "Nghỉ phép hãy dùng «Rút lại»", "只能撤回自己的申請": "Chỉ rút lại được đơn của mình", "只有待核准的請假可以撤回": "Chỉ đơn chờ duyệt mới rút lại được", "只有管理者和人事可以匯出月報": "Chỉ quản trị và nhân sự mới xuất được báo cáo", "登入已過期，重新登入中": "Phiên đăng nhập hết hạn, đang đăng nhập lại", "一次最多登記 60 天": "Mỗi lần đăng ký tối đa 60 ngày", "不能登記未來的日期": "Không thể đăng ký ngày trong tương lai", "結束日不能早於開始日": "Ngày kết thúc không được trước ngày bắt đầu", "代理人不能是自己": "Người thay thế không thể là bạn", "這筆已經取消了": "Mục này đã hủy rồi", "這不是請假紀錄": "Đây không phải đơn nghỉ", "找不到這位員工": "Không tìm thấy nhân viên", "試用版示範數字": "Số liệu mẫu", "綁定完成，歡迎": "Liên kết xong, chào mừng", "已撤回請假申請": "Đã rút lại đơn nghỉ", "還沒有任何紀錄": "Chưa có bản ghi nào", "本月沒有紀錄": "Tháng này chưa có bản ghi", "其餘預設出勤": "Còn lại mặc định đi làm", "當天出差的同事": "Đồng nghiệp công tác hôm đó", "請勾選至少一餐": "Chọn ít nhất một bữa", "請填寫加班時間": "Nhập giờ tăng ca", "請確認出差時間": "Kiểm tra giờ công tác", "請確認加班時間": "Kiểm tra giờ tăng ca", "請選擇出差時間": "Chọn giờ công tác", "請選擇回報人員": "Chọn người đăng ký", "請選擇用餐人員": "Chọn người ăn", "請選擇請假時間": "Chọn giờ nghỉ", "請選擇開始日": "Chọn ngày bắt đầu", "請選擇代理人": "Chọn người thay thế", "請選擇日期": "Chọn ngày", "請輸入 6 位數字": "Nhập 6 chữ số", "假別不正確": "Loại phép không đúng", "類型不正確": "Loại không đúng", "月份不正確": "Tháng không đúng", "代墊請款餐數": "Số bữa trả trước cần thanh toán", "請假時數（已核准）": "Giờ nghỉ (đã duyệt)", "加班與誤餐明細": "Chi tiết tăng ca và tiền ăn", "複製成 Excel 格式": "Sao chép dạng Excel", "寄 Excel 到我的信箱": "Gửi Excel vào email của tôi", "本月 LINE 通知": "Thông báo LINE tháng này", "本月加班（小時）": "Tăng ca tháng này (giờ)", "本月誤餐（餐）": "Tiền ăn tháng này (bữa)", "＋ 加入其他同事": "＋ Thêm đồng nghiệp khác", "例如：台中客戶拜訪": "VD: thăm khách hàng ở Đài Trung", "例如：拜訪客戶，下午回公司": "VD: thăm khách hàng, chiều về công ty", "例如：在家處理報表": "VD: làm báo cáo tại nhà", "例如：家中有事": "VD: việc gia đình", "例如：趕出貨": "VD: gấp xuất hàng", "不用，略過": "Không cần, bỏ qua", "不同意銷假": "Không đồng ý hủy phép", "同意銷假": "Đồng ý hủy phép", "銷假待核准": "Chờ duyệt hủy phép", "銷假申請": "Đơn hủy phép", "申請銷假": "Xin hủy phép", "取消請假": "Hủy nghỉ phép", "確定取消？": "Chắc chắn hủy?", "（無備註）": "(không ghi chú)", "（逾期補登）": "(đăng ký bổ sung)", "逾期補登": "Đăng ký bổ sung", "（自己）": " (bản thân)", "第一次使用": "Lần đầu sử dụng", "尚未完成設定": "Chưa hoàn tất cài đặt", "載入時間太久": "Tải quá lâu", "無法載入": "Không thể tải", "重新載入": "Tải lại", "重新整理": "Làm mới", "每日出勤": "Chuyên cần", "今日例外": "Ngoại lệ hôm nay", "請假簽核": "Duyệt nghỉ phép", "我的紀錄": "Lịch sử của tôi", "其餘休假": "Còn lại nghỉ", "誤餐餐數": "Số bữa tiền ăn", "上班的人": "Người đi làm", "加班時數": "Số giờ tăng ca", "員工名單": "Danh sách nhân viên", "回到今天": "Về hôm nay", "幫誰登記": "Đăng ký cho ai", "結束時間": "Giờ kết thúc", "開始時間": "Giờ bắt đầu", "加班日期": "Ngày tăng ca", "領加班費": "Nhận tiền tăng ca", "未分部門": "Chưa phân bộ phận", "出差時數：": "Số giờ công tác: ", "請假時數：": "Số giờ nghỉ: ", "剩餘不足：剩 ": " không đủ: còn ", "，這次需要 ": ", lần này cần ", "，超過剩餘額度": ", vượt quá hạn mức", "（已扣晚餐 ": " (đã trừ bữa tối ", "），領加班費": "), nhận tiền tăng ca", "），換調假": "), đổi nghỉ bù", "，扣晚餐 ": ", trừ bữa tối ", "，扣午休 ": ", trừ nghỉ trưa ", "，計 ": ", tính ", "人，例外 ": " người, ngoại lệ ", "・待核准 ": "・chờ duyệt ", " / 共 ": " / tổng ", "已用 ": "Đã dùng ", "到職 ": "Vào làm ", "・年資 ": "・thâm niên ", "版本 ": "Phiên bản ", "・後端 ": "・máy chủ ", "已登記：": "Đã đăng ký: ", "代理：": "Thay thế: ", "已由 ": " đã được ", " 申請過": " đăng ký", "已寄到": "Đã gửi đến", "寄送中": "Đang gửi…", "送出中": "Đang gửi…", "綁定中": "Đang liên kết…", "載入中": "Đang tải", "人上班": " người đi làm", "人出勤": " người đi làm", "（時）": " (giờ)", "全公司": "Toàn công ty", "用餐數": "Số bữa ăn", "代墊人": "Người trả trước", "代理人": "Người thay thế", "管理者": "Quản trị", "後一天": "Ngày sau", "前一天": "Ngày trước", "依事由": "Theo sự việc", "下個月": "Tháng sau", "上個月": "Tháng trước", "到職日": "Ngày vào làm", "未綁定": "Chưa liên kết", "已綁定": "Đã liên kết", "開始日": "Ngày bắt đầu", "結束日": "Ngày kết thúc", "各部門": "Các bộ phận", "換調假": "Đổi nghỉ bù", "誤餐費": "Tiền ăn", "休假日": "Ngày nghỉ", "待核准": "Chờ duyệt", "已核准": "Đã duyệt", "已退回": "Bị từ chối", "已撤回": "Đã rút lại", "已取消": "Đã hủy", "已登記": "Đã đăng ký", "已更新": "Đã cập nhật", "綁定碼": "Mã liên kết", "舊版": "bản cũ", "上午": "Buổi sáng", "下午": "Buổi chiều", "全天": "Cả ngày", "名單": "Danh sách", "人事": "Nhân sự", "簽核": "Duyệt", "核准": "Duyệt", "退回": "Từ chối", "撤回": "Rút lại", "取消": "Hủy", "移除": "Xóa", "綁定": "Liên kết", "請假": "Nghỉ phép", "出差": "Công tác", "加班": "Tăng ca", "外出": "Ra ngoài", "遠端": "Làm từ xa", "特休": "Phép năm", "事假": "Việc riêng", "病假": "Nghỉ ốm", "調假": "Nghỉ bù", "其他": "Khác", "姓名": "Họ tên", "部門": "Bộ phận", "今天": "Hôm nay", "送出": "Gửi", "早餐": "Bữa sáng", "午餐": "Bữa trưa", "晚餐": "Bữa tối", "主管": " · Quản lý", "回報": "Đăng ký", "月報": "Báo cáo", "假別": "Loại phép", "紀錄": "Bản ghi", "我的": "Của tôi", "開始": "Bắt đầu", "結束": "Kết thúc", "備註": "Ghi chú", "日期": "Ngày", "代墊": "Trả trước", "餐別": "Bữa ăn", "看板": "Tổng quan", "時段": "Khung giờ", "合計": "Tổng", "小時": "giờ", "週末": "Cuối tuần", "上班": "Đi làm", "出勤": "Đi làm", "確定": "Xác nhận", "臺灣光復暨金門古寧頭大捷紀念日": "Ngày Quang phục Đài Loan", "孔子誕辰紀念日/教師節": "Ngày Nhà giáo", "開國紀念日": "Tết Dương lịch", "行憲紀念日": "Ngày Hiến pháp", "和平紀念日": "Ngày Tưởng niệm Hòa bình", "農曆除夕": "Giao thừa", "小年夜": "Trước Giao thừa", "春節": "Tết Nguyên đán", "補假": "Nghỉ bù lễ", "兒童節": "Ngày Thiếu nhi", "清明節": "Tết Thanh minh", "勞動節": "Ngày Lao động", "端午節": "Tết Đoan ngọ", "中秋節": "Tết Trung thu", "國慶日": "Quốc khánh", "補行上班": "Đi làm bù", "直接登記，不需要核准。一起": "Đăng ký trực tiếp, không cần duyệt. Đồng nghiệp ", "的同事可以由一人代表回報，每個人會各自留下一筆紀錄。": " cùng có thể do một người đăng ký thay, mỗi người sẽ có một bản ghi riêng. ", "出差以小時計，依上班時段 07:30–16:30 扣午休，假日也計入。出差日期是今天或之前的話，送出後可以直接申請誤餐費。": "Công tác tính theo giờ trong khung 07:30–16:30, trừ nghỉ trưa, ngày nghỉ cũng tính. Nếu ngày công tác là hôm nay hoặc trước đó, sau khi gửi có thể xin tiền ăn ngay. ", "，這次申請 ": ", lần này xin ", "餐別，合計 ": "bữa, tổng ", "剩": " còn", "代登": " đăng ký thay", "部門主管": "trưởng bộ phận", "年假別餘額": "Số dư phép năm", "月月報": "Báo cáo tháng", "更新": "Cập nhật", "例外": "Ngoại lệ", "（已扣午休 ": " (đã trừ nghỉ trưa ", "不限": "không giới hạn", "共 ": "tổng ", "2026 年只有 12 月中上線後的紀錄，之前請的假沒有算進來，實際剩餘天數請以人事資料為準。": "Năm 2026 chỉ có dữ liệu từ giữa tháng 12, các ngày nghỉ trước đó chưa được tính, số ngày còn lại thực tế theo hồ sơ Nhân sự.", "這是去年的餘額，給年底結算核對用。": "Đây là số dư năm trước, dùng để đối chiếu quyết toán cuối năm.", "這是明年的額度，1/1 起適用。": "Đây là hạn mức năm sau, áp dụng từ 1/1.", "已核准的請假只能改代理人和備註。要改日期或假別，請先取消再重新申請。": "Đơn nghỉ đã duyệt chỉ sửa được người thay thế và ghi chú. Muốn đổi ngày hoặc loại phép, hãy hủy rồi xin lại.", "已核准的請假只能改備註和代理人。要改日期或假別，請先取消再重新申請": "Đơn nghỉ đã duyệt chỉ sửa được ghi chú và người thay thế. Muốn đổi ngày hoặc loại phép, hãy hủy rồi xin lại", "他們收不到通知，也不能核准。綁定之前，這些人的請假由人事代為核准。": "Họ không nhận được thông báo và không thể duyệt. Trước khi liên kết, đơn nghỉ của những người này do Nhân sự duyệt thay.", "登記後 3 天內可以自己修改或取消。": "Trong vòng 3 ngày sau khi đăng ký có thể tự sửa hoặc hủy.", "這筆請假剛剛有修改過，請重新整理，看過新的內容再決定": "Đơn này vừa được sửa, hãy làm mới và xem lại nội dung trước khi quyết định", "這筆紀錄剛剛有人改過，請重新整理後再修改": "Bản ghi này vừa có người sửa, hãy làm mới rồi sửa lại", "只能修改自己或自己代登的紀錄": "Chỉ sửa được bản ghi của mình hoặc do mình đăng ký", "已超過 3 天，請洽部門主管修改": "Đã quá 3 ngày, hãy nhờ trưởng bộ phận sửa", "已超過 3 天，請洽人事修改": "Đã quá 3 ngày, hãy nhờ Nhân sự sửa", " 已經申請了誤餐費，出差日期要包含這一天。要改成別天，請先取消誤餐費": " đã xin tiền ăn, ngày công tác phải bao gồm ngày này. Muốn đổi sang ngày khác, hãy hủy tiền ăn trước", "時間重複：": "Trùng thời gian: ", " 已經有": " đã có ", "。要更改的話，請修改原本那筆": ". Muốn thay đổi, hãy sửa bản ghi cũ", "簽核人還沒綁定 LINE": "Người duyệt chưa liên kết LINE", "還沒綁定 LINE": " chưa liên kết LINE", "：影響 ": ": ảnh hưởng ", "請你在「簽核」代為核准": "hãy duyệt thay trong mục «Duyệt»", "已通知人事代為核准": "đã báo Nhân sự duyệt thay", "和人事都收不到 LINE 通知，請直接告知": " và Nhân sự đều không nhận được thông báo LINE, hãy báo trực tiếp", "收不到 LINE 通知，請直接告知": " không nhận được thông báo LINE, hãy báo trực tiếp", "但 LINE 通知沒有發成功，請直接告知 ": "nhưng thông báo LINE không gửi được, hãy báo trực tiếp cho ", "已送出銷假申請": "Đã gửi đơn hủy phép", "已送出": "Đã gửi", "已用 LINE 通知 ": "đã báo qua LINE cho ", "，已通知 ": ", đã báo ", "已取消請假": "Đã hủy nghỉ phép", "已同意銷假": "Đã đồng ý hủy phép", "已退回銷假申請": "Đã từ chối hủy phép", "需要人事代為核准・": "Cần Nhân sự duyệt thay・", "代為核准": "Duyệt thay", "代核原因": "Lý do duyệt thay", "沒有指定簽核人": "Chưa có người duyệt", "今天請假": " hôm nay nghỉ phép", "請假日已過，": "Đã qua ngày nghỉ, ", "還沒處理": " chưa xử lý", "送出後修改過": "Đã sửa sau khi gửi", "簽核人打開時會看到修改後的內容，不會另外再發通知。": "Người duyệt sẽ thấy nội dung đã sửa khi mở, không gửi thông báo riêng.", "修改紀錄": "Sửa bản ghi", "儲存修改": "Lưu thay đổi", "儲存中": "Đang lưu", "不改了": "Không sửa nữa", "已修改": "Đã sửa", "沒有變更": "Không có thay đổi", "修改": "Sửa", "同一批登記的 ": "Sửa cùng lúc cho ", "一起改": " đăng ký cùng đợt", "。到職滿半年（": ". Có phép năm sau khi làm đủ nửa năm (", "）後才有特休": ")", " 滿半年後才有": " đủ nửa năm mới có", "前一年": "Năm trước", "後一年": "Năm sau", "特休全年": "Phép năm cả năm", "＋待核准 ": " + chờ duyệt ", "特休已用": "Phép năm đã dùng", "複製餘額成 Excel 格式": "Sao chép số dư dạng Excel", "簽核人": "Người duyệt", " 處理": " xử lý", "特休照曆年制，一年分兩次給：1/1 先給到職週年日以前的份，週年日當天再給後面的份，天數和勞動部的試算系統相同。沒休完的年底結清，不帶到下一年；調假沒用完會保留。請假以小時計，一天 8 小時（07:30–16:30，扣午休）。": "Phép năm tính theo năm dương lịch, mỗi năm cấp hai lần: ngày 1/1 cấp phần trước ngày tròn năm vào làm, đến ngày tròn năm cấp phần còn lại; số ngày giống hệ thống tính của Bộ Lao động. Phép chưa nghỉ hết được thanh toán cuối năm, không chuyển sang năm sau; nghỉ bù chưa dùng được giữ lại. Nghỉ phép tính theo giờ, một ngày 8 giờ (07:30–16:30, trừ nghỉ trưa).", " / 全年 ": " / cả năm ", "現在可請特休": "Phép năm hiện có thể nghỉ", "1/1 可請特休": "Phép năm có thể nghỉ từ 1/1", "特休沒休完": "Phép năm chưa nghỉ hết", "之後再給": "Sẽ cấp thêm", "外包": "Thầu phụ", "外包人員": "Nhân viên thầu phụ", "＋ 登記外包": "＋ Đăng ký thầu phụ", "這天沒有登記外包人員": "Ngày này chưa đăng ký nhân viên thầu phụ", "修改外包人員": "Sửa nhân viên thầu phụ", "廠商": "Nhà thầu", "請選擇廠商": "Vui lòng chọn nhà thầu", "＋ 新廠商": "＋ Nhà thầu mới", "廠商名稱": "Tên nhà thầu", "請填寫廠商名稱": "Vui lòng nhập tên nhà thầu", "請填寫廠商": "Vui lòng nhập nhà thầu", "例如：圓隆": "Ví dụ: tên công ty", "哪個部門的工作": "Công việc của bộ phận nào", "人數": "Số người", "姓名（可以不填）": "Họ tên (không bắt buộc)", "例如：王大明、李小華": "Ví dụ: Nguyễn Văn A, Trần Thị B", "每人 ": "Mỗi người ", "（已扣午休）": " (đã trừ nghỉ trưa)", "午餐便當（份）": "Cơm trưa (suất)", "其中吃素（份）": "Trong đó ăn chay (suất)", "工作內容（可以不填）": "Nội dung công việc (không bắt buộc)", "例如：配電盤配線": "Ví dụ: đấu dây tủ điện", "直接登記，不需要核准。午餐會自動加進便當系統，月報會算每家廠商的天數和工時。": "Đăng ký trực tiếp, không cần duyệt. Cơm trưa tự động thêm vào hệ thống cơm hộp, báo cáo tháng tính số ngày và giờ công của từng nhà thầu.", "・午餐 ": "・Cơm trưa ", "（素 ": " (chay ", "沒有訂午餐": "Không đặt cơm trưa", "過去的日期不會再訂便當": "Ngày đã qua không đặt cơm nữa", "休假日不訂便當": "Ngày nghỉ không đặt cơm", "。休假日不訂": ". Ngày nghỉ không đặt", "休假日便當預設不供餐，確定有供餐再填份數": "Ngày nghỉ mặc định không có cơm, chắc chắn có thì mới nhập số suất", "這家廠商上次沒有訂便當，這次也先不訂": "Lần trước nhà thầu này không đặt cơm, lần này cũng tạm không đặt", "時段沒有包含中午，先不訂便當": "Thời gian không gồm buổi trưa, tạm không đặt cơm", "不訂便當": "Không đặt cơm", "這天的午餐已經截止，維持原本的 ": "Cơm trưa ngày này đã chốt, giữ nguyên ", "。要增減請直接找總務": ". Muốn thêm bớt hãy hỏi trực tiếp bộ phận tổng vụ", "今天的午餐 ": "Cơm trưa hôm nay đã chốt lúc ", " 已截止，這筆不會訂便當。要補訂請直接找總務": ", mục này không đặt cơm. Muốn đặt bổ sung hãy hỏi trực tiếp bộ phận tổng vụ", "已經登記過了": "Đã đăng ký rồi", "人數有變的話，請到看板按「修改」，便當和工時才不會算兩次。": "Nếu số người thay đổi, hãy vào bảng theo dõi bấm «Sửa» để cơm và giờ công không bị tính hai lần.", "不是同一批人，另外再加一筆": "Không phải cùng nhóm người, thêm một mục khác", "這天起都不來了，取消 ": "Từ ngày này không đến nữa, hủy ", "確定全部取消？": "Chắc chắn hủy tất cả?", "。今天的午餐已截止，沒有訂到便當": ". Cơm trưa hôm nay đã chốt, không đặt được", "。今天的午餐已經訂了，便當還是會送 ": ". Cơm trưa hôm nay đã đặt, vẫn sẽ giao ", "天數": "Số ngày", "人次": "Lượt người", "總工時": "Tổng giờ công", "午餐（份）": "Cơm trưa (suất)", "本月沒有外包人員": "Tháng này không có nhân viên thầu phụ", "複製外包明細成 Excel 格式": "Sao chép chi tiết thầu phụ sang Excel", "每天的明細": "Chi tiết từng ngày", "減 1": " giảm 1", "加 1": " tăng 1", "只有主管、人事和管理者可以登記外包人員": "Chỉ quản lý, nhân sự và quản trị viên mới được đăng ký nhân viên thầu phụ", "請確認日期的年份": "Vui lòng kiểm tra năm của ngày", "這段期間都是休假日。假日也會來的話，請勾選「假日也會來」": "Khoảng này toàn ngày nghỉ. Nếu ngày nghỉ cũng đến, hãy chọn «Ngày nghỉ cũng đến»", "人數請填 1–99": "Số người phải từ 1–99", "請確認開始和結束時間": "Vui lòng kiểm tra giờ bắt đầu và kết thúc", "午餐份數不能超過人數": "Số suất cơm trưa không được nhiều hơn số người", "吃素的份數不能超過午餐份數": "Số suất chay không được nhiều hơn số suất cơm trưa", "找不到這筆外包紀錄，請重新整理": "Không tìm thấy bản ghi thầu phụ này, hãy làm mới", "只能處理自己登記的，或自己部門的外包紀錄": "Chỉ xử lý được bản ghi thầu phụ do mình đăng ký hoặc của bộ phận mình", "這家廠商已經登記過了，請看上面的說明": "Nhà thầu này đã đăng ký rồi, xem giải thích ở trên", "剛剛有人登記了同一家廠商，請看上面的說明": "Vừa có người đăng ký cùng nhà thầu này, xem giải thích ở trên" };
   let LANG = mem("att-lang") || "zh";
   const VIKEYS = Object.keys(VI);
   const VIRE = new RegExp(VIKEYS.slice().sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
@@ -706,7 +794,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       b.textContent = LANG === "vi" ? "中文" : "Tiếng Việt";
     }
   };
-  const VERSION = "2026.12.25.4", NEED_API = "2026.12.25.2";
+  const VERSION = "2026.12.29.1", NEED_API = "2026.12.29.1";
   const me = () => ME;
   const scope = () => {
     const u = me();
@@ -830,6 +918,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   };
   const canEdit = (x) => {
     if (!x) return false;
+    if (x.type === "vend") return vendPower(x);
     if (x.type !== "leave") return canCancel(x);
     const u = me(), own = x.uid === u.id || x.by === u.id, hr = role === "admin" || role === "hr";
     return x.state === "pending" ? own || hr : x.state === "approved" ? hr || own && diffD(TODAY, x.to) <= 3 : false;
@@ -842,8 +931,117 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
   };
   const statusAll = (uid, d) => S.recs.filter((x) => x.uid === uid && STATUS.includes(x.type) && x.state !== "rejected" && x.from <= d && x.to >= d);
   const dateBar = () => '<div class="datebar"><button class="ib" data-act="day" data-v="-1" aria-label="前一天">‹</button><div class="d">'.concat(fmt(bdate), '</div><button class="ib" data-act="day" data-v="1" aria-label="後一天">›</button></div>\n  <div style="text-align:center;margin-top:8px">').concat(bdate === TODAY ? '<span class="tag" style="--c:var(--blue)">今天</span>' : '<button class="chip" data-act="today">回到今天</button>', "</div>");
+  const segBar = () => {
+    const types = ["leave", "trip", "ot", "meal"].concat(role === "emp" ? [] : ["vend"]);
+    return '<div class="seg'.concat(types.length > 4 ? " five" : "", '">').concat(types.map((t) => '<button type="button" data-act="ftype" data-v="'.concat(t, '" class="').concat(t === ftype ? "on" : "", '" style="--c:var(--').concat(ST[t][1] === "mut" ? "amber" : ST[t][1], ')">').concat(ST[t][0], "</button>")).join(""), "</div>");
+  };
+  const VT = [];
+  for (let m = 360; m <= 1320; m += 30) VT.push(pad(Math.floor(m / 60)) + ":" + pad(m % 60));
+  const vendHrs = (s, e) => (tm(e) - tm(s) - ov(tm(s), tm(e), 720, 780)) / 60;
+  const vendPower = (x) => role === "admin" || role === "hr" || role === "mgr" && (x.dept === me().dept || x.by === me().id);
+  const lunchCut = () => S.lunchCut || "09:30";
+  const lunchShut = (d) => {
+    const n = /* @__PURE__ */ new Date();
+    return d < ymd(n) || d === ymd(n) && pad(n.getHours()) + ":" + pad(n.getMinutes()) >= lunchCut();
+  };
+  const vIn = (x) => ({ ...x, type: "vend", from: x.date, to: x.date });
+  const vKey = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+  const vSize = (l) => new Set(l.map((x) => x.vendor)).size, vHeads = (l) => l.reduce((n, x) => n + x.n, 0);
+  const splitNames = (s) => [...new Set(String(s || "").split(/[、,，;；\n]/).map((x) => x.trim()).filter(Boolean))];
+  const vLater = (x) => x.grp ? S.vend.filter((y) => y.grp === x.grp && y.date >= x.date).sort((a, b) => a.date.localeCompare(b.date)) : [x];
+  const vLast = () => {
+    const m = /* @__PURE__ */ new Map();
+    S.vend.slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.updated).localeCompare(String(a.updated))).forEach((x) => {
+      if (!m.has(x.vendor)) m.set(x.vendor, x);
+    });
+    return m;
+  };
+  const vNoEat = (x) => !!x && !x.lunch && !isOff(x.date) && x.st < "12:00" && x.et > "12:00" && String(x.updated).slice(0, 16) < "".concat(x.date, " ").concat(lunchCut());
+  let vAt = "", vEat = false;
+  const vendRow = (x, day) => '<div class="row"><div class="grow"><div class="who">'.concat(day ? fmt(x.date) + " " : "").concat(esc(x.vendor), ' <span class="tag" style="--c:var(--green)">').concat(x.n, ' 人</span></div><div class="meta">').concat(esc(["".concat(x.st, "–").concat(x.et), "每人 ".concat(x.hrs, " 小時"), x.lunch ? "午餐 ".concat(x.lunch, " 份").concat(x.veg ? "（素 ".concat(x.veg, "）") : "") : "沒有訂午餐", x.names.join("、"), x.note].filter(Boolean).join("・")), '</div><div class="meta">').concat(esc("".concat(x.dept, "・").concat(per(x.by).name)), "登記</div></div>").concat(vendPower(x) ? '<div class="btns"><button class="chip" data-act="vedit" data-id="'.concat(esc(x.id), '">修改</button><button class="chip" data-act="vcancel" data-id="').concat(esc(x.id), '" data-l="取消">取消</button></div>') : "", "</div>");
+  const vendLeg = (d) => {
+    const n = vHeads(S.vend.filter((x) => x.date === d));
+    return n ? '<span><i class="dot" style="--c:var(--green)"></i>外包 '.concat(n, "</span>") : "";
+  };
+  const vStep = (id, v, label, max) => '<div class="lb">'.concat(label, '</div><div class="step"><button type="button" class="ib" data-act="step" data-v="').concat(id, ',-1" aria-label="').concat(label, '減 1">−</button><input id="').concat(id, '" type="number" inputmode="numeric" min="0" max="').concat(max, '" value="').concat(v, '" aria-label="').concat(label, '"><button type="button" class="ib" data-act="step" data-v="').concat(id, ',1" aria-label="').concat(label, '加 1">＋</button></div>');
+  const vDept = () => {
+    const l = [...vLast().values()][0];
+    if (l && DN[l.dept]) return l.dept;
+    const c = DEPTS.map(([id]) => [id, P.filter((p) => p.dept === id).length]).sort((a, b) => b[1] - a[1]);
+    return c.length ? c[0][0] : "";
+  };
+  const vDays = (o) => {
+    const a = [];
+    if (o.from && o.to >= o.from && diffD(o.to, o.from) <= 60) {
+      for (let d = o.from; d <= o.to; d = addD(d, 1)) if (o.from === o.to || o.off || !isOff(d)) a.push(d);
+    }
+    return a;
+  };
+  const vDup = (o) => {
+    const s = vDays(o);
+    return o.vendor ? S.vend.filter((y) => y.vendor === o.vendor && s.includes(y.date)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  };
+  async function submitVend() {
+    const x = edRec(), o = vGet2(), btn = $("#f .primary"), err = (m) => {
+      $("#ferr").textContent = m;
+    };
+    err("");
+    if (!o.vendor) return err($("#v-sel") && $("#v-sel").value === "" ? "請選擇廠商" : "請填寫廠商名稱");
+    if (!x) {
+      if (!o.from) return err("請選擇開始日");
+      if (o.to < o.from) return err("結束日不能早於開始日");
+      if (diffD(o.to, o.from) > 60) return err("一次最多登記 60 天");
+      if (!vDays(o).length) return err("這段期間都是休假日。假日也會來的話，請勾選「假日也會來」");
+    }
+    if (o.n < 1 || o.n > 99) return err("人數請填 1–99");
+    if (o.names.length > o.n) return err("姓名有 ".concat(o.names.length, " 個，人數只有 ").concat(o.n, " 人，請確認"));
+    if (!(o.et > o.st) || !(vendHrs(o.st, o.et) > 0)) return err("請確認開始和結束時間");
+    if ($("#v-lunch").disabled) o.lunch = o.veg = 0;
+    o.more = !!($("#v-more") && $("#v-more").checked);
+    if (!x && vDup(o).length && !o.more) return err("這家廠商已經登記過了，請看上面的說明");
+    const name = x ? "儲存修改" : "送出";
+    btn.disabled = true;
+    btn.textContent = x ? "儲存中…" : "送出中…";
+    try {
+      if (x) {
+        const d2 = await api("vendEdit", { id: x.id, ver: x.updated, later: !!($("#v-later") && $("#v-later").checked), rec: o });
+        d2.vend.forEach((n) => {
+          const i = S.vend.findIndex((z) => z.id === n.id);
+          if (i >= 0) S.vend[i] = vIn(n);
+        });
+        toast(d2.same ? "沒有變更" : "已修改".concat(d2.vend.length > 1 ? "・".concat(d2.vend.length, " 天") : ""));
+        if (ed && ed.id === x.id) endEdit2();
+        return;
+      }
+      const d = await api("vendAdd", { rec: o });
+      if (d.dup) {
+        load2(await api("init"));
+        btn.disabled = false;
+        btn.textContent = name;
+        updVend2();
+        return err("剛剛有人登記了同一家廠商，請看上面的說明");
+      }
+      S.vend.push(...d.vend.map(vIn));
+      toast("已登記：".concat(o.vendor, " ").concat(o.n, " 人").concat(d.vend.length > 1 ? "・".concat(d.vend.length, " 天") : "").concat(d.shut.includes(TODAY) ? "。今天的午餐已截止，沒有訂到便當" : ""));
+      bdate = d.vend[0].date;
+      view = "board";
+      ftype = "leave";
+      vAt = "";
+      render2();
+      scrollTo(0, 0);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = name;
+      if (e.message !== "auth") err(e.message);
+    }
+  }
+  const vMonthRows = () => {
+    const [a, b] = monthRange2(), u = me();
+    return S.vend.filter((x) => x.date >= a && x.date <= b && (role !== "mgr" || x.dept === u.dept || x.by === u.id)).sort((x, y) => x.date.localeCompare(y.date) || x.vendor.localeCompare(y.vendor));
+  };
   async function submitForm() {
     var _a, _b;
+    if (ftype === "vend") return submitVend();
     const u = me(), who = formWho(), t = ftype, x0 = edRec(), err = (m) => {
       $("#ferr").textContent = m;
     };
@@ -1027,6 +1225,36 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       updPpl2();
     }
   });
+  document.addEventListener("input", (e) => {
+    const id = e.target.id || "";
+    if (!id.startsWith("v-")) return;
+    $("#ferr").textContent = "";
+    if (id === "v-lunch" || id === "v-veg") vEat = true;
+    if (id === "v-names") {
+      const k = splitNames(e.target.value).length, n = $("#v-n");
+      if (k > +n.value) n.value = k;
+    }
+    updVend2();
+  });
+  document.addEventListener("change", (e) => {
+    const id = e.target.id || "";
+    if (!id.startsWith("v-")) return;
+    $("#ferr").textContent = "";
+    if (id === "v-from" && $("#v-to").value < e.target.value) $("#v-to").value = e.target.value;
+    if (id === "v-sel" && !ed) {
+      const p = vLast().get(e.target.value);
+      vEat = false;
+      $("#v-names").value = "";
+      if (p) {
+        $("#v-n").value = p.n;
+        [["#v-st", p.st], ["#v-et", p.et], ["#v-dept", p.dept]].forEach(([q, v]) => {
+          const el = $(q);
+          if (el && [...el.options].some((o) => o.value === v)) el.value = v;
+        });
+      }
+    }
+    updVend2();
+  });
   document.addEventListener("submit", (e) => {
     if (e.target.id === "f") {
       e.preventDefault();
@@ -1061,7 +1289,61 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       scrollTo(0, 0);
       return;
     }
+    if (a === "vedit") {
+      const x = S.vend.find((y) => y.id === id);
+      if (!x) return;
+      ed = { id, v: true, back: view, y: scrollY };
+      ftype = "vend";
+      vEat = x.lunch !== x.n;
+      view = "form";
+      render2();
+      scrollTo(0, 0);
+      return;
+    }
     if (a === "edback") return endEdit2();
+    if (a === "step") {
+      const [q, d] = v.split(","), el = $("#" + q);
+      if (q !== "v-n") vEat = true;
+      el.value = Math.max(q === "v-n" ? 1 : 0, Math.min(99, (+el.value || 0) + +d));
+      updVend2();
+      return;
+    }
+    if (a === "vname") {
+      const el = $("#v-names"), l = splitNames(el.value).concat(v);
+      el.value = l.join("、");
+      if (l.length > +$("#v-n").value) $("#v-n").value = l.length;
+      updVend2();
+      return;
+    }
+    if (a === "vadd") {
+      ftype = "vend";
+      vAt = bdate;
+      view = "form";
+      mealPre = null;
+      render2();
+      scrollTo(0, 0);
+      return;
+    }
+    if (a === "vcancel") {
+      if (!b.dataset.arm) {
+        b.dataset.arm = "1";
+        b.textContent = b.dataset.later ? "確定全部取消？" : "確定取消？";
+        return;
+      }
+      b.disabled = true;
+      api("vendCancel", { id, later: !!b.dataset.later }).then((d) => {
+        S.vend = S.vend.filter((x) => !d.ids.includes(x.id));
+        toast("已取消".concat(d.ids.length > 1 ? "・".concat(d.ids.length, " 天") : "").concat(d.kept ? "。今天的午餐已經訂了，便當還是會送 ".concat(d.kept, " 份") : ""));
+        if (ed) endEdit2();
+        else render2();
+      }).catch((e2) => {
+        b.disabled = false;
+        b.textContent = b.dataset.l;
+        delete b.dataset.arm;
+        if (e2.message !== "auth") toast(e2.message);
+      });
+      return;
+    }
     if (a === "go") {
       if (ed) {
         ed = null;
@@ -1071,6 +1353,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       view = v;
       yOff = 0;
       mealPre = null;
+      vAt = "";
       scrollTo(0, 0);
     } else if (a === "yr") yOff = Math.max(-1, Math.min(1, yOff + +v));
     else if (a === "day") bdate = addD(bdate, +v);
@@ -1080,6 +1363,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       ftype = v;
       fppl = null;
       mealPre = null;
+      vAt = "";
     } else if (a === "preset") {
       const tp = { full: ["07:30", "16:30"], am: ["07:30", "12:00"], pm: ["13:00", "16:30"] }[v];
       $("#f-st").value = tp[0];
@@ -1191,6 +1475,10 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     } else if (a === "copyq") {
       const r1 = (x) => Math.round(x * 100) / 100, hd = ["姓名", "部門", "到職日", yv() + " 年特休（時）", "已用（時）", "待核准（時）", remHd() + "（時）", remHd() + "（天）", "之後再給（時）", "再給日期", "調假剩（時）"];
       const tsv = [hd, ...staffRows().map(({ p, b: b2 }) => [p.name, DN[p.dept], p.hire, b2["特休"].total, b2["特休"].used, b2["特休"].pend, b2["特休"].rem, r1(b2["特休"].rem / 8), b2["特休"].next ? b2["特休"].next.h : 0, b2["特休"].next ? b2["特休"].next.from : "", b2["調假"].rem])].map((r) => r.join("	")).join("\n");
+      navigator.clipboard.writeText(tsv).then(() => toast("已複製，可直接貼到 Excel"), () => toast("這個瀏覽器不允許複製"));
+      return;
+    } else if (a === "copyv") {
+      const tsv = [["日期", "廠商", "人數", "姓名", "開始", "結束", "每人時數", "工時合計", "午餐份數", "其中素食", "工作內容", "部門", "登記人"], ...vMonthRows().map((x) => [x.date, x.vendor, x.n, x.names.join("、"), x.st, x.et, x.hrs, Math.round(x.n * x.hrs * 10) / 10, x.lunch, x.veg, x.note, x.dept, per(x.by).name])].map((r) => r.map((z) => String(z).replace(/[\t\n]/g, " ")).join("	")).join("\n");
       navigator.clipboard.writeText(tsv).then(() => toast("已複製，可直接貼到 Excel"), () => toast("這個瀏覽器不允許複製"));
       return;
     } else if (a === "copy") {
