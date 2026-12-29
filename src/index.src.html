@@ -287,7 +287,7 @@ function syncLang(d){
   if(d.me.lang==='vi'&&!mine){LANG='vi';mem('att-lang','vi');langBtn();startTr()}
   else if(mine&&!d.me.lang)api('setLang',{lang:mine}).catch(()=>{});
 }
-const VERSION='2026.12.29.3',NEED_API='2026.12.29.2';
+const VERSION='2026.12.29.4',NEED_API='2026.12.29.2';
 const me=()=>ME;
 const scope=()=>{const u=me();return u.admin||u.hr?P:u.mgr?P.filter(p=>p.dept===u.dept):[u]};
 function load(d){
@@ -413,13 +413,13 @@ function vBoard(){
   return h;
 }
 
-// 使用說明動畫（guide/index.html）：k 是要直接打開的功能，空白＝全部功能的選單
+// 使用說明動畫（guide/index.html）：先打開功能選單，k 是現在這一頁的功能，選單上會標出來
 const gdBtn=k=>`<button type="button" class="chip gd" data-act="guide" data-v="${k}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 1.800v12.400L14 8z"/></svg>使用說明</button>`;
 const head=(t,k)=>`<div class="hd"><h2>${t}</h2>${gdBtn(k)}</div>`;
 function openGuide(k){
   if($('#guide'))return;
   const o=document.createElement('div');o.id='guide';
-  o.innerHTML=`<span>說明載入中…</span><button type="button" class="sec" data-act="gclose">關閉說明</button><iframe title="使用說明" src="guide/?in=app&lang=${LANG}${k?'#'+k:''}"></iframe>`;
+  o.innerHTML=`<span>說明載入中…</span><button type="button" class="sec" data-act="gclose">關閉說明</button><iframe title="使用說明" src="guide/?in=app&lang=${LANG}${k?'&at='+k:''}"></iframe>`;
   document.body.appendChild(o);document.documentElement.style.overflow='hidden';
   try{history.pushState({guide:1},'')}catch(e){} // 手機的返回鍵＝關閉說明，不會離開出勤系統
 }

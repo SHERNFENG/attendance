@@ -343,7 +343,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
     if ($("#guide")) return;
     const o = document.createElement("div");
     o.id = "guide";
-    o.innerHTML = '<span>說明載入中…</span><button type="button" class="sec" data-act="gclose">關閉說明</button><iframe title="使用說明" src="guide/?in=app&lang='.concat(LANG).concat(k ? "#" + k : "", '"></iframe>');
+    o.innerHTML = '<span>說明載入中…</span><button type="button" class="sec" data-act="gclose">關閉說明</button><iframe title="使用說明" src="guide/?in=app&lang='.concat(LANG).concat(k ? "&at=" + k : "", '"></iframe>');
     document.body.appendChild(o);
     document.documentElement.style.overflow = "hidden";
     try {
@@ -818,7 +818,7 @@ setTimeout(function(){var v=document.getElementById('view');if(v&&(!v.innerHTML|
       b.textContent = LANG === "vi" ? "中文" : "Tiếng Việt";
     }
   };
-  const VERSION = "2026.12.29.3", NEED_API = "2026.12.29.2";
+  const VERSION = "2026.12.29.4", NEED_API = "2026.12.29.2";
   const me = () => ME;
   const scope = () => {
     const u = me();

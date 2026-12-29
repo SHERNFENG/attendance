@@ -22,7 +22,7 @@ with sync_playwright() as p:
     # 自動播到最後
     c=page(360,560,'#mine'); c.wait_for_timeout(500); shot(c,'small'); 
     d=page(320,520,'?lang=vi#vend'); d.wait_for_timeout(1200); shot(d,'tiny')
-    k=page(390,664,'?in=app#ot'); k.evaluate("window.addEventListener('message',e=>window.__m=e.data)"); ok('關閉' in T(k,'.bar'),'從出勤系統打開：左上角是「關閉」'); [ (k.tap('.ctl [data-a=next]'),k.wait_for_timeout(80)) for _ in range(8)]; ok('關閉，回去登記' in T(k,'.fin'),'看完可以直接回去登記'); shot(k,'app'); k.tap('.fin [data-a=home]'); k.wait_for_timeout(200); ok(k.is_visible('#home') and k.query_selector('.open') is None,'看其他功能'); k.tap('.item >> nth=1'); k.wait_for_timeout(300); k.tap('.bar [data-a=close]'); k.wait_for_timeout(200); ok(k.evaluate('window.__m')=='guide-close','通知出勤系統關閉')
+    k=page(390,664,'?in=app#ot'); k.evaluate("window.addEventListener('message',e=>window.__m=e.data)"); ok('選單' in T(k,'.bar'),'播放中左上角可以回選單'); [ (k.tap('.ctl [data-a=next]'),k.wait_for_timeout(80)) for _ in range(8)]; ok('關閉，回去登記' in T(k,'.fin'),'看完可以直接回去登記'); shot(k,'app'); k.tap('.fin [data-a=home]'); k.wait_for_timeout(200); ok(k.is_visible('#home') and k.query_selector('.open') is None,'看其他功能'); k.tap('.item >> nth=1'); k.wait_for_timeout(300); k.tap('.bar [data-a=home]'); k.wait_for_timeout(200); ok(k.is_visible('#home'),'播放中直接回選單'); k.tap('#home [data-a=close]'); k.wait_for_timeout(200); ok(k.evaluate('window.__m')=='guide-close','通知出勤系統關閉')
     # 每一段、每一步的字幕都要放得下
     for lang in('zh','vi'):
         for (w,h) in((390,664),(360,640),(360,560),(320,520),(430,800)):
