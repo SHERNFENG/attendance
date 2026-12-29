@@ -1,0 +1,530 @@
+{
+ "zh": {
+  "start": {
+   "title": {
+    "h": "7a0d0700d6",
+    "ms": 3020
+   },
+   "start.menu": {
+    "h": "0bdebac1d4",
+    "ms": 6750
+   },
+   "start.code": {
+    "h": "9ad6891947",
+    "ms": 4630
+   },
+   "start.bind": {
+    "h": "86bb6544c6",
+    "ms": 3880
+   },
+   "start.done": {
+    "h": "238c81cd34",
+    "ms": 5350
+   },
+   "start.lang": {
+    "h": "5a6641dde7",
+    "ms": 4820
+   },
+   "keys": {
+    "h": "ffaf0a4d2b",
+    "ms": 5270
+   }
+  },
+  "leave": {
+   "title": {
+    "h": "573e95fca1",
+    "ms": 1760
+   },
+   "leave.menu": {
+    "h": "375ab9b26c",
+    "ms": 1800
+   },
+   "leave.kind": {
+    "h": "53a8130fb6",
+    "ms": 3390
+   },
+   "leave.agent": {
+    "h": "9d5e943341",
+    "ms": 4790
+   },
+   "leave.part": {
+    "h": "e4c928ad22",
+    "ms": 6320
+   },
+   "leave.date": {
+    "h": "45541cb99c",
+    "ms": 5550
+   },
+   "leave.send": {
+    "h": "cb4c691d3f",
+    "ms": 2850
+   },
+   "leave.wait": {
+    "h": "168034a37f",
+    "ms": 5900
+   },
+   "keys": {
+    "h": "4b62b0d7a6",
+    "ms": 4850
+   },
+   "leave.note": {
+    "h": "762ec28cd0",
+    "ms": 5230
+   }
+  },
+  "trip": {
+   "title": {
+    "h": "6897c7aaca",
+    "ms": 1720
+   },
+   "trip.menu": {
+    "h": "8acd6ebc39",
+    "ms": 1770
+   },
+   "trip.when": {
+    "h": "376f0e115c",
+    "ms": 5140
+   },
+   "trip.ppl": {
+    "h": "c7fb735ac8",
+    "ms": 5710
+   },
+   "trip.note": {
+    "h": "65ac726007",
+    "ms": 3960
+   },
+   "trip.send": {
+    "h": "29d4f26906",
+    "ms": 5120
+   },
+   "trip.meal": {
+    "h": "0253a5d7b1",
+    "ms": 6190
+   },
+   "keys": {
+    "h": "9dc8cb69f3",
+    "ms": 8200
+   }
+  },
+  "ot": {
+   "title": {
+    "h": "d0d74b5ab6",
+    "ms": 1700
+   },
+   "ot.menu": {
+    "h": "48f34dfc5f",
+    "ms": 4700
+   },
+   "ot.date": {
+    "h": "235c39f9b6",
+    "ms": 4300
+   },
+   "ot.time": {
+    "h": "d629e1e6a5",
+    "ms": 3990
+   },
+   "ot.ppl": {
+    "h": "1687cf1c62",
+    "ms": 4670
+   },
+   "ot.send": {
+    "h": "dfcb32b328",
+    "ms": 3630
+   },
+   "keys": {
+    "h": "d9da00dd73",
+    "ms": 7510
+   },
+   "ot.eat": {
+    "h": "1ab66cfba5",
+    "ms": 5430
+   },
+   "ot.off": {
+    "h": "5c3350e786",
+    "ms": 7200
+   }
+  },
+  "meal": {
+   "title": {
+    "h": "105d28a19b",
+    "ms": 1950
+   },
+   "meal.menu": {
+    "h": "cd8a1d3ab1",
+    "ms": 4830
+   },
+   "meal.date": {
+    "h": "2d11ec9942",
+    "ms": 5190
+   },
+   "meal.kind": {
+    "h": "828d4a656d",
+    "ms": 3810
+   },
+   "meal.ppl": {
+    "h": "ed19e3f989",
+    "ms": 5800
+   },
+   "meal.sum": {
+    "h": "601b6c03e4",
+    "ms": 4740
+   },
+   "meal.send": {
+    "h": "33e4c5afee",
+    "ms": 5430
+   },
+   "keys": {
+    "h": "fd760e8e38",
+    "ms": 6640
+   }
+  },
+  "vend": {
+   "title": {
+    "h": "4686469f69",
+    "ms": 1990
+   },
+   "vend.menu": {
+    "h": "70255e1a51",
+    "ms": 4330
+   },
+   "vend.tab": {
+    "h": "68e96675c9",
+    "ms": 1900
+   },
+   "vend.date": {
+    "h": "8b499beaa3",
+    "ms": 6370
+   },
+   "vend.n": {
+    "h": "e2f771eddb",
+    "ms": 3990
+   },
+   "vend.eat": {
+    "h": "47f7a1c679",
+    "ms": 5820
+   },
+   "vend.send": {
+    "h": "0efffb0c57",
+    "ms": 4910
+   },
+   "vend.mine": {
+    "h": "ad70faa184",
+    "ms": 6280
+   },
+   "keys": {
+    "h": "b5e48185ec",
+    "ms": 7620
+   },
+   "vend.org": {
+    "h": "e246e780d1",
+    "ms": 4250
+   }
+  },
+  "mine": {
+   "title": {
+    "h": "ed91366f61",
+    "ms": 3220
+   },
+   "mine.menu": {
+    "h": "635a7aa49e",
+    "ms": 3980
+   },
+   "mine.bal": {
+    "h": "87ebc3b313",
+    "ms": 5060
+   },
+   "mine.list": {
+    "h": "86458c0eb9",
+    "ms": 5100
+   },
+   "mine.edit": {
+    "h": "cb9fed5750",
+    "ms": 5200
+   },
+   "mine.save": {
+    "h": "889ff4c3e8",
+    "ms": 2330
+   },
+   "mine.del": {
+    "h": "e68e759c97",
+    "ms": 4900
+   },
+   "mine.leave": {
+    "h": "661af66b0a",
+    "ms": 5860
+   },
+   "mine.started": {
+    "h": "4582995e4f",
+    "ms": 5150
+   },
+   "keys": {
+    "h": "ac441aced5",
+    "ms": 6430
+   }
+  }
+ },
+ "vi": {
+  "start": {
+   "title": {
+    "h": "dcf76218f1",
+    "ms": 2659
+   },
+   "start.menu": {
+    "h": "33a566b9cd",
+    "ms": 6276
+   },
+   "start.lang0": {
+    "h": "a33cd4c657",
+    "ms": 3647
+   },
+   "start.code": {
+    "h": "1bc00ef408",
+    "ms": 4622
+   },
+   "start.bind": {
+    "h": "132bb70695",
+    "ms": 3299
+   },
+   "start.done": {
+    "h": "edf0f3f4ee",
+    "ms": 3415
+   },
+   "keys": {
+    "h": "faa3dac4f9",
+    "ms": 5110
+   }
+  },
+  "leave": {
+   "title": {
+    "h": "52e2615a2d",
+    "ms": 824
+   },
+   "leave.menu": {
+    "h": "24b2c54b3c",
+    "ms": 2577
+   },
+   "leave.kind": {
+    "h": "be71f9a4ae",
+    "ms": 2811
+   },
+   "leave.agent": {
+    "h": "2ba16f53ac",
+    "ms": 3577
+   },
+   "leave.part": {
+    "h": "e286461cff",
+    "ms": 5914
+   },
+   "leave.date": {
+    "h": "a512ce6d2d",
+    "ms": 4680
+   },
+   "leave.send": {
+    "h": "44c354de0c",
+    "ms": 2358
+   },
+   "leave.wait": {
+    "h": "07ba027fc2",
+    "ms": 4239
+   },
+   "keys": {
+    "h": "3425495dad",
+    "ms": 3937
+   },
+   "leave.note": {
+    "h": "14d81f3264",
+    "ms": 3403
+   }
+  },
+  "trip": {
+   "title": {
+    "h": "849eb6ef13",
+    "ms": 929
+   },
+   "trip.menu": {
+    "h": "728884bd6f",
+    "ms": 2508
+   },
+   "trip.when": {
+    "h": "54581e5421",
+    "ms": 3960
+   },
+   "trip.ppl": {
+    "h": "8966df62c5",
+    "ms": 3589
+   },
+   "trip.note": {
+    "h": "4a2794b8d1",
+    "ms": 3473
+   },
+   "trip.send": {
+    "h": "13956cfa65",
+    "ms": 3798
+   },
+   "trip.meal": {
+    "h": "49b00b1657",
+    "ms": 5564
+   },
+   "keys": {
+    "h": "b74400719a",
+    "ms": 6678
+   }
+  },
+  "ot": {
+   "title": {
+    "h": "b797a4b4c8",
+    "ms": 952
+   },
+   "ot.menu": {
+    "h": "fea955fae3",
+    "ms": 5156
+   },
+   "ot.date": {
+    "h": "987fb9b435",
+    "ms": 2974
+   },
+   "ot.time": {
+    "h": "dfef9c79e0",
+    "ms": 2974
+   },
+   "ot.ppl": {
+    "h": "13326cbac9",
+    "ms": 3090
+   },
+   "ot.send": {
+    "h": "1f07e07ba5",
+    "ms": 2579
+   },
+   "keys": {
+    "h": "406b350292",
+    "ms": 6539
+   },
+   "ot.eat": {
+    "h": "386fa8ba04",
+    "ms": 4227
+   },
+   "ot.off": {
+    "h": "ef8bf807cc",
+    "ms": 5795
+   }
+  },
+  "meal": {
+   "title": {
+    "h": "3e322cde9e",
+    "ms": 987
+   },
+   "meal.menu": {
+    "h": "7b85cbdb9e",
+    "ms": 5249
+   },
+   "meal.date": {
+    "h": "fa6b9fc2ba",
+    "ms": 3078
+   },
+   "meal.kind": {
+    "h": "12df3d1a30",
+    "ms": 2254
+   },
+   "meal.ppl": {
+    "h": "953fd22a99",
+    "ms": 3833
+   },
+   "meal.sum": {
+    "h": "9fd9610b5c",
+    "ms": 4065
+   },
+   "meal.send": {
+    "h": "168e5ed32d",
+    "ms": 4413
+   },
+   "keys": {
+    "h": "3564b865ac",
+    "ms": 6342
+   }
+  },
+  "vend": {
+   "title": {
+    "h": "98f38ac817",
+    "ms": 1405
+   },
+   "vend.menu": {
+    "h": "b032c05e90",
+    "ms": 5689
+   },
+   "vend.tab": {
+    "h": "6af301da79",
+    "ms": 1950
+   },
+   "vend.date": {
+    "h": "624ee237db",
+    "ms": 5412
+   },
+   "vend.n": {
+    "h": "e4a0ccc204",
+    "ms": 3473
+   },
+   "vend.eat": {
+    "h": "14e0dcbbe3",
+    "ms": 4403
+   },
+   "vend.send": {
+    "h": "624570e14d",
+    "ms": 3682
+   },
+   "vend.mine": {
+    "h": "08b3cf6f0f",
+    "ms": 5563
+   },
+   "keys": {
+    "h": "f43bf4b13f",
+    "ms": 6294
+   },
+   "vend.org": {
+    "h": "d756480d20",
+    "ms": 3577
+   }
+  },
+  "mine": {
+   "title": {
+    "h": "116f6f6cdc",
+    "ms": 1707
+   },
+   "mine.menu": {
+    "h": "a6b59603b5",
+    "ms": 5063
+   },
+   "mine.bal": {
+    "h": "2135590292",
+    "ms": 4970
+   },
+   "mine.list": {
+    "h": "c14cec3884",
+    "ms": 3670
+   },
+   "mine.edit": {
+    "h": "cefb601edc",
+    "ms": 4576
+   },
+   "mine.save": {
+    "h": "74c9f5a670",
+    "ms": 1370
+   },
+   "mine.del": {
+    "h": "97b97afbb6",
+    "ms": 3960
+   },
+   "mine.leave": {
+    "h": "68668ed43b",
+    "ms": 5707
+   },
+   "mine.started": {
+    "h": "ef05442699",
+    "ms": 3635
+   },
+   "keys": {
+    "h": "151450672d",
+    "ms": 6097
+   }
+  }
+ }
+}

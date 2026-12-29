@@ -55,6 +55,7 @@ h1{font-size:32px;font-weight:900;line-height:1.15}
 .bar button{flex:none;min-height:40px;min-width:44px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:2px}
 .bar svg{width:22px;height:22px}
 .bar .r{justify-content:flex-end}
+.bar .snd{justify-content:center;border-radius:50%}.bar .snd svg{width:25px;height:25px}.bar .snd.off{opacity:.55}
 .seg{flex:none;display:flex;gap:4px;height:5px}
 .seg i{flex:1;border-radius:3px;background:rgba(17,20,24,.15);overflow:hidden}
 .seg i b{display:block;height:100%;width:100%;background:var(--c);transform:scaleX(0);transform-origin:0 0}
@@ -81,6 +82,7 @@ html[lang=vi] .cap small{font-size:14px}
 .han svg{width:100%;height:100%;fill:#fff;stroke-width:1.5}
 .pau{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(17,20,24,.78);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .pau svg{width:38px;height:38px;fill:currentColor;margin-left:5px}
+.pau b{position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 16px;border-radius:999px;background:rgba(17,20,24,.78);font-size:16px}.pau b:empty{display:none}
 .ctl{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 0 12px}
 .ctl button{min-height:52px;border-radius:14px;background:#fff;box-shadow:0 0 0 1.5px rgba(17,20,24,.12);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px}
 .ctl button:disabled{opacity:.4}
@@ -138,8 +140,8 @@ const VID=Q.get('video'),APP=Q.get('in')==='app',AT=APP&&Q.get('at'),LIFF='https
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 let L=Q.get('lang')||mem('guide-lang')||mem('att-lang')||(/^vi/i.test(navigator.language)?'vi':'zh');if(L!=='vi')L='zh';
 const U={
- zh:{t:'使用說明',lead:'點一個功能，看動畫怎麼操作。每段不到 1 分鐘。',lang:'Tiếng Việt',open:'打開出勤系統',all:'選單',txt:'文字步驟',prev:'上一步',next:'下一步',pause:'暫停',play:'播放',done:'看完了，記住這幾點',again:'再看一次',nextc:'下一個：',home:'回選單',sec:'秒',close:'關閉',ret:'關閉，回去登記',other:'回選單，看其他功能',now:'現在這頁',back:'回到動畫',sys:'出勤系統 使用說明',keys:'記住這幾點'},
- vi:{t:'Hướng dẫn',lead:'Chọn một chức năng để xem cách làm. Mỗi đoạn chưa đến 1 phút.',lang:'中文',open:'Mở hệ thống chuyên cần',all:'Menu',txt:'Các bước',prev:'Trước',next:'Tiếp',pause:'Dừng',play:'Phát',done:'Xong rồi, hãy nhớ',again:'Xem lại',nextc:'Tiếp theo: ',home:'Về menu',sec:'giây',close:'Đóng',ret:'Đóng, quay lại đăng ký',other:'Về menu, xem chức năng khác',now:'Trang này',back:'Quay lại',sys:'Hướng dẫn hệ thống chuyên cần',keys:'Hãy nhớ'}};
+ zh:{t:'使用說明',lead:'點一個功能，看動畫、聽說明，每段不到 1 分鐘。',lang:'Tiếng Việt',open:'打開出勤系統',all:'選單',txt:'文字步驟',prev:'上一步',next:'下一步',pause:'暫停',play:'播放',done:'看完了，記住這幾點',again:'再看一次',nextc:'下一個：',home:'回選單',sec:'秒',close:'關閉',ret:'關閉，回去登記',other:'回選單，看其他功能',now:'現在這頁',snd:'聲音',son:'聲音：開',soff:'聲音：關',tap:'點一下開始',back:'回到動畫',sys:'出勤系統 使用說明',keys:'記住這幾點'},
+ vi:{t:'Hướng dẫn',lead:'Chọn một chức năng để xem và nghe cách làm. Mỗi đoạn chưa đến 1 phút.',lang:'中文',open:'Mở hệ thống chuyên cần',all:'Menu',txt:'Các bước',prev:'Trước',next:'Tiếp',pause:'Dừng',play:'Phát',done:'Xong rồi, hãy nhớ',again:'Xem lại',nextc:'Tiếp theo: ',home:'Về menu',sec:'giây',close:'Đóng',ret:'Đóng, quay lại đăng ký',other:'Về menu, xem chức năng khác',now:'Trang này',snd:'Âm thanh',son:'Âm thanh: bật',soff:'Âm thanh: tắt',tap:'Bấm để bắt đầu',back:'Quay lại',sys:'Hướng dẫn hệ thống chuyên cần',keys:'Hãy nhớ'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const svg=(d,x='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const IC={
@@ -150,13 +152,16 @@ const IC={
  meal:'<path d="M3.500 11.500h17a8.500 8.500 0 0 1-17 0zM9 20.500h6M10.500 8l4.500-4.500M14.500 8l4.500-4"/>',
  vend:'<path d="M2.800 18.500h18.400M4.800 18.500v-3.300a7.200 7.200 0 0 1 14.400 0v3.300M9.600 13V6.300c0-.6.4-1 1-1h2.800c.6 0 1 .4 1 1V13"/>',
  mine:'<rect x="5" y="3.500" width="14" height="17" rx="2"/><path d="M9 8.500h6M9 12.500h6M9 16.500h3"/>'};
-const PL='<path d="M7 5l11 7-11 7z"/>',PA='<path d="M8 6v12M16 6v12" stroke-width="4"/>',LT='<path d="M15 5l-7 7 7 7"/>',RT='<path d="M9 5l7 7-7 7"/>',OK='<path d="M5 13l4.500 4.500L19 7.500"/>',XX='<path d="M6 6l12 12M18 6L6 18"/>';
+const PL='<path d="M7 5l11 7-11 7z"/>',PA='<path d="M8 6v12M16 6v12" stroke-width="4"/>',LT='<path d="M15 5l-7 7 7 7"/>',RT='<path d="M9 5l7 7-7 7"/>',OK='<path d="M5 13l4.500 4.500L19 7.500"/>',XX='<path d="M6 6l12 12M18 6L6 18"/>',S1='<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.200a4 4 0 0 1 0 5.600M18.200 6.500a7.800 7.800 0 0 1 0 11"/>',S0='<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>';
 const HAND='<path d="M8 13V4.500a1.500 1.500 0 0 1 3 0V11.500v-2a1.500 1.500 0 1 1 3 0V12v-1.500a1.500 1.500 0 0 1 3 0V13v-1.500a1.500 1.500 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.700C6.500 18.500 5.300 16.600 3.600 13.400a1.500 1.500 0 0 1 .600-2 1.900 1.900 0 0 1 2.300.300z"/>';
 const STRIPE='<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
 
 /* ---------- 時間表：把每一步排成一條時間軸 ---------- */
-const TITLE=VID?1700:0,END=VID?4200:0;
+const VS=320; // 每一步開始後多久開始唸
+let snd=VID?Q.get('mute')!=='1':mem('guide-sound')!=='0';
+const VO=id=>snd&&G.clips[id][L].vo||null;
 function build(id){
+  const vo=VO(id),TITLE=VID?Math.max(1700,vo?VS+vo.t+350:0):0,END=VID?Math.max(4200,vo?VS+vo.k+800:0):0;
   const c=G.clips[id][L],vi=L==='vi',k1=vi?40:85,k2=vi?38:85;
   const ph=[],fx=[],pr=[],sh=[],ty=[],to=[],st=[];let t=TITLE,g=-1,nav='';
   const img=(t,src,o)=>{if(o.page)g++;if(o.nav!==undefined)nav=o.nav;ph.push({t,src,g,nav:o.navto?'nav-'+o.navto:nav?'nav-'+nav+'-'+L:'',page:!!o.page,keep:!!o.keep})};
@@ -178,9 +183,9 @@ function build(id){
       end=sw+(x.page?320:200);a=end+(more?1050:0);
     });
     const hold=Math.max(s.acts.length?1700:2500,500+s.s.length*k2,s.acts.some(x=>x.toast)?2300:s.acts.some(x=>x.k==='auto')?3000:0);
-    t=(s.acts.length?end:t+850+Math.max(500,s.m.length*k1))+hold;st.push({t0,t1:t});if(to.length&&to[to.length-1].t0>t0)to[to.length-1].t1=Math.min(to[to.length-1].t1,t-60);
+    t=(s.acts.length?end:t+850+Math.max(500,s.m.length*k1))+hold;if(vo&&s.v)t=Math.max(t0+VS+s.v+480,Math.min(t,Math.max(end+(x=>x?2300:900)(s.acts.some(x=>x.toast)),t0+VS+s.v+480)));st.push({t0,t1:t});if(to.length&&to[to.length-1].t0>t0)to[to.length-1].t1=Math.min(to[to.length-1].t1,t-60);
   });
-  return {id,c,ph,fx,pr,sh,ty,to,st,dur:t+END,end:t};
+  return {id,c,ph,fx,pr,sh,ty,to,st,dur:t+END,end:t,title:TITLE,vo};
 }
 const E=x=>x<=0?0:x>=1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,lerp=(a,b,f)=>a+(b-a)*f,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
@@ -234,27 +239,44 @@ function draw(t){
     const pre=1-.16*Math.max(0,1-Math.abs(t-h0.t-40)/130);ho=near?1:clamp((t-h0.t+780)/180,0,1);if(!(P.pr[c+1]&&P.pr[c+1].t-h0.t<1900))ho*=1-clamp((t-h0.t-250)/170,0,1);
     el.han.style.transform=`translate3d(${lerp(b.x,a.x,e)}px,${lerp(b.y,a.y,e)}px,0) scale(${pre})`;const rr=(t-h0.t)/420;if(rr>0&&rr<1){rp=.45*(1-rr);el.rip.style.transform=`translate3d(${a.x}px,${a.y}px,0) scale(${.35+rr*1.1})`}}
   el.han.style.opacity=ho;el.rip.style.opacity=rp;
-  if(VID){show(el.c1,t<TITLE);el.c1.style.opacity=1-clamp((t-TITLE+260)/240,0,1);const a=clamp((t-P.end)/260,0,1);show(el.c2,a>0);el.c2.style.opacity=a}
+  if(VID){show(el.c1,t<P.title);el.c1.style.opacity=1-clamp((t-P.title+260)/240,0,1);const a=clamp((t-P.end)/260,0,1);show(el.c2,a>0);el.c2.style.opacity=a}
 }
 const NAMES=id=>G.clips[id][L];
 function open(id,at){
   P=build(id);step=-1;const c=G.clips[id],n=NAMES(id),u=U[L],d=$('#play');d.style.setProperty('--c',c.c);d.style.setProperty('--t',c.t);d.hidden=false;$('#home').hidden=true;
   const names=[...new Set(P.ph.map(x=>x.src).concat(P.ph.map(x=>x.nav).filter(Boolean)))];
-  d.innerHTML=`<div class="box"><div class="bar"><button data-a="home" aria-label="${u.home}">${svg(LT)}${u.all}</button><div class="name">${VID?svg(IC[id]):''}${VID?`<span>${esc(n.n)}</span>`:esc(n.b||n.n)}</div>${VID?'<span class="cnt"></span>':`<button class="r" data-a="txt">${u.txt}</button>`}</div>
+  d.innerHTML=`<div class="box"><div class="bar"><button data-a="home" aria-label="${u.home}">${svg(LT)}${u.all}</button><div class="name">${VID?svg(IC[id]):''}${VID?`<span>${esc(n.n)}</span>`:esc(n.b||n.n)}</div>${VID?'<span class="cnt"></span>':`${G.clips[id][L].vo?`<button class="snd" data-a="snd"></button>`:''}<button class="r" data-a="txt">${u.txt}</button>`}</div>
   <div class="seg" aria-hidden="true">${P.st.map(()=>'<i><b></b></i>').join('')}</div><div class="cap" aria-live="polite"><span class="no"></span><div><p></p><small></small></div></div>
-  <div class="win" data-a="toggle">${names.map(x=>`<img alt="" src="${src(x)}" data-n="${x}"${x.startsWith('nav-')?' class="nav" style="z-index:3"':''}>`).join('')}<div class="foc" style="z-index:4"></div><div class="typ" style="z-index:4"><span></span><i></i></div><div class="she" style="z-index:5"></div><div class="tst" role="status" style="z-index:6"></div><div class="rip" style="z-index:7"></div><div class="han" style="z-index:8">${svg(HAND)}</div><div class="pau" style="z-index:9" hidden>${svg(PL)}</div><div class="fin" style="z-index:10" hidden></div></div>
+  <div class="win" data-a="toggle">${names.map(x=>`<img alt="" src="${src(x)}" data-n="${x}"${x.startsWith('nav-')?' class="nav" style="z-index:3"':''}>`).join('')}<div class="foc" style="z-index:4"></div><div class="typ" style="z-index:4"><span></span><i></i></div><div class="she" style="z-index:5"></div><div class="tst" role="status" style="z-index:6"></div><div class="rip" style="z-index:7"></div><div class="han" style="z-index:8">${svg(HAND)}</div><div class="pau" style="z-index:9" hidden>${svg(PL)}<b></b></div><div class="fin" style="z-index:10" hidden></div></div>
   <div class="ctl"><button data-a="prev">${svg(LT)}${u.prev}</button><button class="main" data-a="toggle"></button><button data-a="next">${u.next}${svg(RT)}</button></div></div>
   ${VID?`<div class="card c1">${STRIPE}<div class="big">${svg(IC[id])}</div><h2${n.n.length>(L==='vi'?9:5)?' class="l"':''}>${esc(n.n)}</h2><p>${esc(n.d)}</p><div class="sm">${u.sys}</div></div><div class="card c2">${STRIPE}<div class="hd">${u.keys}</div><ul class="key">${n.key.map(k=>`<li>${esc(k)}</li>`).join('')}</ul><div class="sm">${u.sys}</div></div>`:''}`;
   el={win:$('.win',d),cap:$('.cap',d),no:$('.no',d),p:$('.cap p',d),sm:$('.cap small',d),sg:[...d.querySelectorAll('.seg b')],foc:$('.foc',d),typ:$('.typ',d),tt:$('.typ span',d),ca:$('.typ i',d),she:$('.she',d),tst:$('.tst',d),rip:$('.rip',d),han:$('.han',d),pau:$('.pau',d),fin:$('.fin',d),main:$('.ctl .main',d),prev:$('[data-a=prev]',d),cnt:$('.cnt',d),c1:$('.c1',d),c2:$('.c2',d),im:{}};
   d.querySelectorAll('.win>img').forEach(x=>el.im[x.dataset.n]=x);layout();T=at?P.st[at].t0+1:0;draw(T);
-  if(!VID){const w=Object.values(el.im).map(x=>x.decode?x.decode().catch(()=>{}):x.complete?1:new Promise(r=>{x.onload=x.onerror=r})),me=P;setOn(false,true);Promise.race([Promise.all(w),new Promise(r=>setTimeout(r,6000))]).then(()=>{if(P===me&&!document.hidden)setOn(true)})}
+  sndBtn();if(!VID){voice(id);const w=Object.values(el.im).map(x=>x.decode?x.decode().catch(()=>{}):x.complete?1:new Promise(r=>{x.onload=x.onerror=r})),me=P;setOn(false,true);Promise.race([Promise.all(w),new Promise(r=>setTimeout(r,6000))]).then(()=>{if(P===me&&!document.hidden)setOn(true)})}
 }
-function setOn(v,quiet){on=v;last=0;const u=U[L];if(el.main)el.main.innerHTML=svg(v?PA:PL)+(v?u.pause:u.play);el.pau.hidden=v||!!quiet||!el.fin.hidden;if(v){el.fin.hidden=true;requestAnimationFrame(tick)}}
-function tick(ts){if(!on||!P)return;if(last)T+=Math.min(100,ts-last);last=ts;if(T>=P.end){T=P.end-1;draw(T);setOn(false,true);finish();return}draw(T);requestAnimationFrame(tick)}
-function finish(){const u=U[L],n=NAMES(P.id),k=G.order[G.order.indexOf(P.id)+1];el.fin.innerHTML=`<h2>${svg(OK)}${u.done}</h2><ul class="key">${n.key.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="b">${APP?`<button class="p" data-a="close">${u.ret}</button>`:k?`<button class="p" data-a="clip" data-id="${k}">${u.nextc}${esc(NAMES(k).n)}</button>`:''}<button data-a="home">${APP?u.other:u.home}</button><button data-a="again">${u.again}</button></div>`;el.fin.hidden=false;el.pau.hidden=true;if(el.main)el.main.innerHTML=svg(PL)+u.again}
+/* 旁白：一段動畫一個聲音檔，時間和動畫一樣；畫面跟著聲音走 */
+const AU=VID?null:new Audio();let aok=false,stall=false,late=0;
+if(AU){AU.preload='auto';AU.addEventListener('waiting',()=>stall=true);['playing','seeked','error','ended','pause'].forEach(k=>AU.addEventListener(k,()=>stall=false));AU.addEventListener('error',()=>aok=false)}
+// 要在手指點下去的當下先播一次，手機才准之後自己播
+function voice(id){if(!AU)return;if(!VO(id)){aok=false;AU.pause();return}const f=`voice/${id}-${L}.mp3?v=${G.v}`;if(AU.dataset.f!==f){AU.dataset.f=f;AU.src=f}aok=true}
+function prime(id){voice(id);if(!aok)return;try{AU.currentTime=0}catch(e){}const p=AU.play();if(p)p.then(()=>{if(!on)AU.pause()}).catch(()=>{})}
+function auPlay(t){if(!aok)return;stall=true;late=0;try{if(Math.abs(AU.currentTime*1000-t)>120)AU.currentTime=t/1000}catch(e){}const p=AU.play();if(p)p.catch(e=>{stall=false;if(e&&e.name==='NotAllowedError'&&on){setOn(false);el.pau.querySelector('b').textContent=U[L].tap}})}
+const auStop=()=>{if(AU&&!AU.paused)AU.pause()};
+function sndBtn(){const b=$('.snd');if(b){b.innerHTML=svg(snd?S1:S0);b.setAttribute('aria-label',snd?U[L].son:U[L].soff);b.setAttribute('aria-pressed',snd);b.classList.toggle('off',!snd)}}
+function setOn(v,quiet){on=v;last=0;const u=U[L];if(el.pau)el.pau.querySelector('b').textContent='';if(v)auPlay(T);else auStop();if(el.main)el.main.innerHTML=svg(v?PA:PL)+(v?u.pause:u.play);el.pau.hidden=v||!!quiet||!el.fin.hidden;if(v){el.fin.hidden=true;requestAnimationFrame(tick)}}
+function tick(ts){if(!on||!P)return;const dt=last?Math.min(100,ts-last):0;last=ts;
+  if(aok&&!AU.paused&&!stall){const d=AU.currentTime*1000-(T+dt);T=Math.abs(d)>280?AU.currentTime*1000:T+dt+d*.08}else if(aok&&stall){late+=dt;if(late>4000)aok=false}else T+=dt; // 聲音還沒好就等一下，太久就不等了
+  if(T>=P.end){T=P.end-1;draw(T);on=false;finish();return}draw(T);requestAnimationFrame(tick)}
+function finish(){const u=U[L],n=NAMES(P.id),k=G.order[G.order.indexOf(P.id)+1];el.fin.innerHTML=`<h2>${svg(OK)}${u.done}</h2><ul class="key">${n.key.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="b">${APP?`<button class="p" data-a="close">${u.ret}</button>`:k?`<button class="p" data-a="clip" data-id="${k}">${u.nextc}${esc(NAMES(k).n)}</button>`:''}<button data-a="home">${APP?u.other:u.home}</button><button data-a="again">${u.again}</button></div>`;el.fin.hidden=false;el.pau.hidden=true;if(aok)auPlay(P.end);if(el.main)el.main.innerHTML=svg(PL)+u.again}
+// 開關聲音：沒聲音時步調快一點，所以時間要重排，停在同一步
+function mute(){
+  snd=!snd;mem('guide-sound',snd?'1':'0');sndBtn();const f=!el.fin.hidden,o=on,i=Math.max(0,step),k=P.id;auStop();on=false;P=build(k);step=-1;
+  if(f){T=P.end-1;draw(T);voice(k);if(aok)auPlay(P.end);return}
+  T=P.st[i].t0+1;draw(T);if(snd)prime(k);else voice(k);setOn(o);
+}
 function text(){const u=U[L],n=NAMES(P.id),d=document.createElement('div');setOn(false,true);d.className='txt';d.innerHTML=`<div><div class="bar"><button data-a="txtx">${svg(LT)}${u.back}</button><div class="name">${esc(n.n)}</div><span style="width:44px"></span></div><ol>${n.steps.map((s,i)=>`<li><button data-a="jump" data-i="${i}"><span class="no">${i+1}</span><span><b>${esc(s.m)}</b><small>${esc(s.s)}</small></span></button></li>`).join('')}</ol></div>`;$('#play').appendChild(d)}
 function home(){
-  P=null;on=false;const u=U[L],h=$('#home');$('#play').hidden=true;$('#play').innerHTML='';h.hidden=false;document.documentElement.lang=L==='vi'?'vi':'zh-Hant-TW';document.title=u.sys;
+  P=null;on=false;auStop();const u=U[L],h=$('#home');$('#play').hidden=true;$('#play').innerHTML='';h.hidden=false;document.documentElement.lang=L==='vi'?'vi':'zh-Hant-TW';document.title=u.sys;
   h.innerHTML=`<header><h1>${u.t}</h1><div style="display:flex;gap:8px"><button class="pill" data-a="lang">${u.lang}</button>${APP?`<button class="pill" data-a="close">${u.close}</button>`:''}</div></header>${STRIPE}<p class="lead">${u.lead}</p><ul class="list">${G.order.map(id=>{const c=G.clips[id],n=c[L];return `<li><button class="item${id===AT?' now':''}" data-a="clip" data-id="${id}" style="--c:${c.c};--t:${c.t}"><span class="ico">${svg(IC[id])}</span><span><b>${esc(n.n)}${id===AT?`<em>${u.now}</em>`:''}</b><small>${esc(n.d)}</small></span><span class="go"><i>${svg(PL)}</i>${Math.round(build(id).dur/1000)} ${u.sec}</span></button></li>`}).join('')}</ul>${APP?'<div style="height:30px"></div>':`<a class="open" href="${LIFF}">${u.open}</a>`}`;
 }
 /* 網址 #leave 直接開那一段；手機的返回鍵會回到選單 */
@@ -262,18 +284,18 @@ const route=()=>{const id=location.hash.slice(1);if(G.clips[id]){if(!P||P.id!==i
 const go=id=>{if(location.hash.slice(1)===(id||''))route();else if(APP)location.replace('#'+(id||''));else location.hash=id||''};
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='clip')go(b.dataset.id);else if(a==='home')go('');else if(a==='lang'){L=L==='vi'?'zh':'vi';mem('guide-lang',L);home()}
+  if(a==='clip'){prime(b.dataset.id);go(b.dataset.id)}else if(a==='snd')mute();else if(a==='home')go('');else if(a==='lang'){L=L==='vi'?'zh':'vi';mem('guide-lang',L);home()}
   else if(a==='close')parent.postMessage('guide-close',location.origin);
   else if(a==='toggle'){if(e.target.closest('.fin'))return;if(!el.fin.hidden){T=0;setOn(true)}else setOn(!on)}
   else if(a==='again'){e.stopPropagation();T=0;setOn(true)}
-  else if(a==='prev'||a==='next'){const i=!el.fin.hidden?(a==='prev'?P.st.length-1:P.st.length):a==='next'?step+1:T-P.st[step].t0>1200?step:step-1;if(i>=P.st.length){T=P.end-1;draw(T);setOn(false,true);finish()}else{T=P.st[Math.max(0,i)].t0+1;draw(T);setOn(true)}}
+  else if(a==='prev'||a==='next'){const i=!el.fin.hidden?(a==='prev'?P.st.length-1:P.st.length):a==='next'?step+1:T-P.st[step].t0>1200?step:step-1;if(i>=P.st.length){T=P.end-1;draw(T);on=false;finish()}else{T=P.st[Math.max(0,i)].t0+1;draw(T);setOn(true)}}
   else if(a==='txt')text();else if(a==='txtx'){$('.txt').remove();setOn(el.fin.hidden)}
   else if(a==='jump'){$('.txt').remove();T=P.st[+b.dataset.i].t0+1;setOn(true)}
 });
 document.addEventListener('keydown',e=>{if(!P||VID||$('.txt'))return;const k={ArrowLeft:'prev',ArrowRight:'next',' ':'toggle'}[e.key];if(k&&!(e.key===' '&&e.target.closest('button'))){e.preventDefault();$(`.ctl [data-a=${k}]`).click()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)setOn(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(on)setOn(false);else auStop()}});
 addEventListener('resize',()=>{layout();if(P)draw(T)});addEventListener('hashchange',route);
-if(VID){document.documentElement.classList.add('video');document.documentElement.lang=L==='vi'?'vi':'zh-Hant-TW';open(VID);window.__clip={dur:P.dur,end:P.end,st:P.st,title:TITLE,seek:t=>{T=t;draw(t)}}}
+if(VID){document.documentElement.classList.add('video');document.documentElement.lang=L==='vi'?'vi':'zh-Hant-TW';open(VID);window.__clip={dur:P.dur,end:P.end,st:P.st,title:P.title,vs:VS,seek:t=>{T=t;draw(t)}}}
 else{document.documentElement.lang=L==='vi'?'vi':'zh-Hant-TW';route();if(APP)parent.postMessage('guide-ready',location.origin)}
 }
 </script>

@@ -10,8 +10,8 @@ if __name__=='__main__':
     clip,lang,w,h=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]); ts=[int(x) for x in sys.argv[5].split(',')]
     with sync_playwright() as p:
         b=p.chromium.launch(); c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2); fonts(c); g=c.new_page(); g.on('pageerror',lambda e:print('ERR',e)); g.on('console',lambda m:print('LOG',m.text) if m.type=='error' else None)
-        if clip=='home': g.goto(f'http://localhost:8799/?lang={lang}'); g.wait_for_timeout(700); g.screenshot(path='/tmp/g0.png',full_page=True)
+        if clip=='home': g.goto(f'http://localhost:8802/?lang={lang}'); g.wait_for_timeout(700); g.screenshot(path='/tmp/g0.png',full_page=True)
         else:
-            g.goto(f'http://localhost:8799/?lang={lang}&video={clip}'); g.wait_for_timeout(900); print(g.evaluate('JSON.stringify([__clip.dur,__clip.st.map(x=>Math.round(x.t1-x.t0))])'))
+            g.goto(f'http://localhost:8802/?lang={lang}&video={clip}'); g.wait_for_timeout(900); print(g.evaluate('JSON.stringify([__clip.dur,__clip.st.map(x=>Math.round(x.t1-x.t0))])'))
             for i,t in enumerate(ts): g.evaluate(f'__clip.seek({t})'); g.wait_for_timeout(60); g.screenshot(path=f'/tmp/g{i}.png')
         b.close()

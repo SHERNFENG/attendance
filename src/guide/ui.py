@@ -9,7 +9,7 @@ def ok(c,m):
 with sync_playwright() as p:
     b=p.chromium.launch(); shots=[]
     def page(w,h,url=''):
-        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True); fonts(c); g=c.new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.on('requestfailed',lambda r:errs.append(r.url)); g.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 and 'favicon' not in r.url else None); g.goto('http://localhost:8799/'+url); g.wait_for_timeout(600); return g
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,has_touch=True,is_mobile=True); fonts(c); g=c.new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.on('requestfailed',lambda r:errs.append(r.url)); g.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 and 'favicon' not in r.url else None); g.goto('http://localhost:8802/'+url); g.wait_for_timeout(600); return g
     def shot(g,n): g.screenshot(path=f'/tmp/u_{n}.png'); shots.append(n)
     T=lambda g,s:g.inner_text(s)
     g=page(390,664); shot(g,'home'); ok(g.locator('.item').count()==7,'選單 7 個功能'); g.tap('.item >> nth=1'); g.wait_for_timeout(1500); ok(g.url.endswith('#leave') and T(g,'.cap p')=='點選單的「請假」','點請假就開始播放'); ok('暫停' in T(g,'.ctl .main'),'正在播放'); shot(g,'play')
